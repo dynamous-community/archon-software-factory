@@ -43,7 +43,7 @@ Set up https://github.com/dynamous-community/archon-software-factory for this pr
 The agent reads this README and walks you through [Guided setup](#guided-setup).
 
 > [!TIP]
-> **Joining the Dynamous AI Software Factory bootcamp?** Use the [bootcamp kit](https://github.com/dynamous-community/factory-bootcamp-kit) instead (Dynamous members): it pins the Archon and pack versions, sets up your machine, and gets your PRD ready with one skill.
+> **Taking the Dynamous AI Software Factory course?** Use the [course kit](https://github.com/dynamous-community/factory-bootcamp-kit) (Dynamous members): it sets up your machine, gets your PRD ready with one skill and adds a starter stack, then runs this guided setup with you.
 
 ## How it works
 
