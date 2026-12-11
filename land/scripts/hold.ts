@@ -12,6 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import { emit, forge, input, item } from 'archon:script';
 import { newestFinished } from '../../.shared/branch-checks.ts';
+import { fetchedBranch } from '../../.shared/fetched.ts';
 import { isRepair, openRepairs, REPAIR_LABEL } from '../../.shared/repair.ts';
 
 /** How many of the branch's newest commits are read at most to find a finished run. */
@@ -36,8 +37,7 @@ else {
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr')
     throw new Error(`hold: ${change} names no pull request on the forge (${JSON.stringify(where)})`);
   const ref = { repo: where.repo, number: where.subject.number };
-  git('fetch', '-q', 'origin', branch);
-  const commits = git('rev-list', '--first-parent', '-n', String(NEWEST), 'FETCH_HEAD').split('\n').filter(Boolean);
+  const commits = git('rev-list', '--first-parent', '-n', String(NEWEST), fetchedBranch(branch)).split('\n').filter(Boolean);
   const read = newestFinished(ref, commits, names);
   if (!read.commit) {
     // Nothing to judge by: the branch's state cannot stop a landing it does not know.

@@ -15,6 +15,7 @@
 // checkout's HEAD when empty). Reads the item and git; writes nothing.
 import { execFileSync } from 'node:child_process';
 import { emit, input, item, runId } from 'archon:script';
+import { fetchedBranch } from '../fetched.ts';
 
 type Size = { files: number; added: number; removed: number; base: string; commit: string };
 
@@ -25,7 +26,7 @@ const onto = input('onto').trim();
 if (!onto) throw new Error('sizes: no landing branch was given');
 // The landing branch as the host has it now, else the local branch with no host.
 let branch: string;
-try { git('fetch', '-q', 'origin', onto); branch = git('rev-parse', 'FETCH_HEAD'); }
+try { branch = fetchedBranch(onto); }
 catch { branch = git('rev-parse', `refs/heads/${onto}`); }
 
 /** The change's own size at `commit`, or why it could not be measured. */
