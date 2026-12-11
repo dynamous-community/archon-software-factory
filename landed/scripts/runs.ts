@@ -15,6 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { emit, forge, input } from 'archon:script';
 import { checksAt, finished } from '../../.shared/branch-checks.ts';
+import { fetchedBranch } from '../../.shared/fetched.ts';
 
 /** How many of the branch's newest commits are read at most, besides the merge commit. */
 const NEWEST = 15;
@@ -35,8 +36,7 @@ const merge = read.merge_commit ?? '';
 if (read.pr.state !== 'merged' || !merge) {
   emit({ merged: false, branch, merge_commit: merge, tip: '', commits: [], proof: '', wait_at: '', unlisted: 0, note: `Pull request ${ref.number} is ${read.pr.state}.` });
 } else {
-  git('fetch', '-q', 'origin', branch);
-  const tip = git('rev-parse', 'FETCH_HEAD');
+  const tip = fetchedBranch(branch);
   git('fetch', '-q', 'origin', merge);
   let contained = true;
   try { git('merge-base', '--is-ancestor', merge, tip); } catch { contained = false; }

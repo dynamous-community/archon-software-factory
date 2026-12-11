@@ -42,6 +42,8 @@ Then open the change for review as a draft, the way this project proposes change
 
 Before you end as built, prove it to yourself. Run the tests that read what you changed, wherever they live, and the checks this project runs on a change before it is pushed; its contributor docs and the build policy name them. Then read your whole change once more, from the commit you started on, as a reviewer will: is everything the item asks for there, is anything there that it did not ask for, do the docs still tell the truth. Say in your result what you ran and what it showed. A check you could not run is something you say, not something you skip. The project's own automation runs the whole suite; you do not.
 
+Do not wait for the checks the host runs on the change: push, and end. The factory waits for them and brings you back when one fails or the change no longer merges.
+
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, what we expect in one, and what happens after.
 
 End in one of three outcomes:

@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { forge, input } from 'archon:script';
+import { fetchedBranch } from '../fetched.ts';
 
 const git = (...args: string[]) =>
   execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -30,8 +31,7 @@ if (setting) {
     const path = setting.startsWith(`${root}/`) ? setting.slice(root.length + 1) : setting;
     if (change) {
       if (!onto) onto = targetOf(change);
-      git('fetch', '-q', 'origin', onto);
-      process.stdout.write(git('show', `FETCH_HEAD:${path}`));
+      process.stdout.write(git('show', `${fetchedBranch(onto)}:${path}`));
     } else {
       if (!onto) throw new Error('policy: no landing branch and no change were given');
       process.stdout.write(git('show', `refs/heads/${onto}:${path}`));

@@ -29,6 +29,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { emit, forge, input } from 'archon:script';
 import { checksAt } from '../branch-checks.ts';
+import { fetchedBranch } from '../fetched.ts';
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -53,8 +54,7 @@ if (change) {
   const read = forge('pr.view', { selector: { kind: 'number', ref: { repo: where.repo, number: where.subject.number } } });
   const at = read?.pr.head_revision;
   if (!at) throw new Error(`combined: the forge gave no head commit for pull request ${where.subject.number}`);
-  git(root, 'fetch', '-q', 'origin', onto);
-  base = git(root, 'rev-parse', 'FETCH_HEAD');
+  base = fetchedBranch(onto, root);
   git(root, 'fetch', '-q', 'origin', at);
   head = at;
   if (!named) hostChecks = checksAt({ repo: where.repo, number: where.subject.number }, head).units.length;
