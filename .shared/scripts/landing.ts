@@ -33,10 +33,15 @@ const failedText = last.policy !== 'named' ? 'no land policy is named'
   : failed.map(f => `${String(f.line ?? '').trim()}: ${String(f.why ?? '').trim()}`).join('; ');
 const shadow = gate && input('land_gate').trim() !== 'policy';
 // An operator's ruling is not the policy's judgment, so `land_gate` does not hold it back: the
-// gate carries out an earlier answer `land` when the ruling step found it covers the commits
-// and the agent found it still holds on the host. Either one missing, and the gate asks.
+// gate carries out an earlier answer `land` when the ruling step found it covers the commits,
+// or covers them once hand-resolved merges are judged and the agent judged they only
+// reconcile, and the agent found it still holds on the host. Any one missing, and the gate asks.
 const ruling = gate ? parse('ruling') : null;
-const carried = gate && ruling?.covers === true && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
+const reconciled = ruling?.judge === true && last.resolution?.verdict === 'reconciles';
+const carried = gate && (ruling?.covers === true || reconciled) && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
+// The head this run read, which an ask it leaves shows: a later gate reads a ruling against it.
+// The land stage's agent records `head` itself.
+const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(last.head ?? '');
 const merged = gate ? null : parse('merged');
 // Land only: the branch stayed red for as long as the hold waits, and nothing after it ran.
 const held = gate ? null : parse('held');
@@ -112,6 +117,7 @@ emit({
   ...last,
   outcome,
   change,
+  head: readHead,
   summary: [complexity, summary].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
@@ -136,7 +142,8 @@ emit({
   asks: withComplexity(asks, complexity),
 });
 
-// Gate only. `sf.landgate_ruling_carried`, when an earlier ruling covered the commits: 1 when
+// Gate only. `sf.landgate_ruling_carried`, when an earlier ruling covered the commits (or did once
+// its hand resolutions were judged): 1 when
 // the gate carried it out, 0 when the agent found it no longer holds and asked.
 // `sf.landgate_unchecked_commits` counts the commits no approving check read, split
 // by whether the head moved and what the policy decided; only when there was an approved
@@ -147,8 +154,8 @@ function gateMetrics() {
   const compared = unchecked.outcome === 'same' || unchecked.outcome === 'moved';
   const records = [
     { name: 'sf.landgate_would_land', unit: 'changes', subject, kind: 'count', value: would === 'land' ? 1 : 0 },
-    ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : []),
-    ...(ruling?.covers === true ? [{ name: 'sf.landgate_ruling_carried', unit: 'changes', subject, kind: 'count', value: carried ? 1 : 0 }] : []),
+    ...(ruling?.judge === true ? [{ name: 'sf.landgate_resolution_reconciles', unit: 'changes', subject, kind: 'count', value: reconciled ? 1 : 0 }] : []),
+    ...(ruling?.covers === true || ruling?.judge === true ? [{ name: 'sf.landgate_ruling_carried', unit: 'changes', subject, kind: 'count', value: carried ? 1 : 0 }] : []),
     ...(compared ? [{ name: 'sf.landgate_unchecked_commits', unit: 'commits', subject, kind: 'count', value: Array.isArray(unchecked.commits) ? unchecked.commits.length : 0 }] : []),
   ];
   return {
