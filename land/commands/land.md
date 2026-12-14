@@ -41,7 +41,7 @@ Landing is merging the proposed change into the branch it targets. You decide wh
 What must hold:
 
 - The branch the change targets is the landing branch. When it is proposed against another branch, stop and name both. Do not retarget it and do not merge it.
-- It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks have not finished, stop and say which.
+- It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks at the head have not finished, or one has not started, end `waiting` and say which: the stage then waits for them and starts again when they settle, as it would for any check that is still running. Stop only for a check that is missing for good.
 - The head you read the checks at is the combined tree's `head`. When the change moved since, it is behind.
 - Change nothing on the host, and nothing in the checkout.
 

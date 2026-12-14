@@ -179,7 +179,7 @@ Runs that started before the update finish on the pack revision they started wit
   that run's result and a notice). A member ended by hand starts no report: start
   `order-done` on the order's item.
 - A plan that ends `stop` starts nothing and leaves no ask; the item shows as stopped. A
-  host round, catch-up or landed check that ends `waiting` waits for the change's checks
+  host round, catch-up, land stage or landed check that ends `waiting` waits for the change's checks
   and starts again when they finish; an `overdue_wait` on it usually means the install does not observe them. A triage judgment that is not `build`, `narrow` or
   `split` leaves an ask, and its answer starts the next stage.
 - Nothing lands without an answer unless the project set `land_gate: policy`. An answer

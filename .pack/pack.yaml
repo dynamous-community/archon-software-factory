@@ -949,6 +949,23 @@ bindings:
       item: { input: item }
       answers: { item: answers }
       change: { input: change }
+  # The land stage found the change's checks still running and left a wait on them; when they
+  # settle, the same stage starts again in the same checkout and reads them.
+  land-after-checks:
+    workflow: land
+    resource: land
+    capacity: 1
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: land, wait: checks, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      land_on: { input: land_on }
+      answers: { item: answers }
+      change: { input: change }
+      noticed: { input: noticed }
   landed-after-checks:
     workflow: landed
     resource: landed

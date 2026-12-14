@@ -48,6 +48,7 @@ returns:
   node: end
   outcome: outcome
   asks: asks
+  waits: waits
   summary: summary
   options:
     - id: land
@@ -78,6 +79,7 @@ display:
     landed: { label: merged, story: The factory merged it }
     moved: { label: branch moved, story: "The landing branch moved after the combined check, so nothing was merged and the land stage checks again" }
     returned: { label: returned, story: Merging sent it back to the builder }
+    waiting: { label: waiting on CI, story: "Merging found the change's checks still running and waits for them; it starts again when they settle" }
     stop: { label: Stopped before merging, story: Merging stopped it }
   phases:
     - label: Before merging
@@ -215,7 +217,7 @@ nodes:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [merge, landed, behind, returned, stop, ask] }
+        outcome: { type: string, enum: [merge, landed, behind, returned, waiting, stop, ask] }
         method: { type: string, enum: [squash, merge], description: 'With merge: how the land policy says to merge. Squash unless it says otherwise.' }
         summary: { type: string, description: 'For a maintainer who has not followed the item.' }
         landing_branch: { type: string, description: 'The branch it landed on, or would have.' }
@@ -281,7 +283,7 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [landed, moved, behind, returned, stop, ask, held] }
+        outcome: { type: string, enum: [landed, moved, behind, returned, waiting, stop, ask, held] }
         change: { type: string }
         summary: { type: string }
         returned: { type: string, description: 'What goes back to the builder: why the change did not land.' }
