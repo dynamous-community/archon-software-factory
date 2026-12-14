@@ -16,6 +16,7 @@
 // red landing branch, which ends the stage `held` when the branch stayed red past its waits.
 import { emit, input } from 'archon:script';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
+import { checksWait } from '../checks-wait.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -40,19 +41,26 @@ const ruling = gate ? parse('ruling') : null;
 const reconciled = ruling?.judge === true && last.resolution?.verdict === 'reconciles';
 const carried = gate && (ruling?.covers === true || reconciled) && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
 // The head this run read, which an ask it leaves shows: a later gate reads a ruling against it.
-// The land stage's agent records `head` itself.
-const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(last.head ?? '');
+// The land stage reads it from the combined-tree check, which merged that head in.
+const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(parse('combined')?.head ?? merged?.head ?? '');
 const merged = gate ? null : parse('merged');
 // Land only: the branch stayed red for as long as the hold waits, and nothing after it ran.
 const held = gate ? null : parse('held');
 const isHeld = held?.outcome === 'held';
-const outcome = gate ? (carried ? 'land' : shadow ? 'ask' : would) : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
+// Land only: the change's checks are still running. It waits on them at the pull request's
+// head, and `land-after-checks` starts the stage again when they settle. When the forge
+// names no head to wait at, it asks with what the forge said instead of waiting on nothing.
+const waited = !gate && !isHeld && !merged && last.outcome === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+const waits = waited.waits;
+const decided = gate ? (carried ? 'land' : shadow ? 'ask' : would) : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
+const outcome = decided === 'waiting' && !waits.length ? 'ask' : decided;
 // An outcome that a binding hands on to the next stage leaves no ask.
-const handsOn = ['land', 'landed', 'moved', 'behind', 'returned'].includes(outcome);
+const handsOn = ['land', 'landed', 'moved', 'behind', 'returned', 'waiting'].includes(outcome);
 const summary = isHeld ? String(held.why ?? '') : [
   carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
   String(gate ? last.why ?? '' : last.summary || last.stop || ''),
   String(merged?.said ?? ''),
+  waited.why ? `It could not wait on the checks: ${waited.why}` : '',
 ].filter(Boolean).join(' ');
 // Behind because the combined tree failed: the builder fixes what the check showed, not
 // only the conflicts.
@@ -118,6 +126,7 @@ emit({
   outcome,
   change,
   head: readHead,
+  waits,
   summary: [complexity, summary].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
