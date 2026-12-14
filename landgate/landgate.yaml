@@ -30,10 +30,6 @@ inputs:
   earlier_gates:
     history_of: landgate
     description: Every earlier run of this gate on the item, oldest first, with its result, its asks and their answers.
-  catchups:
-    history_of: catchup
-    reset_on: stage-check
-    description: Every catch-up since the change was last checked, oldest first. Its result's `compared` says whether the change itself differs from what was approved.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
@@ -137,9 +133,11 @@ nodes:
         ruling: { type: [object, 'null'] }
         head: { type: string }
         commits: { type: array }
+        judge: { type: boolean, description: 'The ruling covers the commits only if the gate''s agent judges the hand-resolved merges in `resolutions` reconcile.' }
+        resolutions: { type: string, description: 'The remerge diffs of the hand-resolved merges since the ruling, when `judge`.' }
         why: { type: string }
         text: { type: string }
-      required: [covers, ruling, head, commits, why, text]
+      required: [covers, judge, resolutions, ruling, head, commits, why, text]
 
   # The project's land policy as the landing branch has it now. The gate's checkout is the
   # change's branch, so reading the policy there would judge a change by its own edit of it.
@@ -188,17 +186,17 @@ nodes:
             protected: { type: string, description: 'Protected paths the change touches, or none.' }
           required: [checks, head, merges, size, protected]
         sure: { type: string, enum: [high, medium, low] }
-        # Shadow, since 2026-12-01: what a catch-up's conflict resolution wrote that no review
-        # read. Recorded as sf.landgate_resolution_new_logic; nothing reads it, and it stays
-        # off the ask. Compared later with what operators sent back.
+        # What the hand-resolved merges since an operator's ruling wrote. Acted on since
+        # 2026-12-14: a ruling to land carries over them only on `reconciles`. It ran as a
+        # shadow from 2026-12-01 and was backtested on the catch-ups of 2026-12-14 first.
         resolution:
           type: object
           additionalProperties: false
           properties:
-            new_logic: { type: string, enum: ['yes', 'no', no_catchup], description: 'yes: a catch-up since the last check changed what the change itself does, beyond tests, docs, lockfiles and formatting. no: it changed only those, or nothing. no_catchup: no catch-up found the change differing since it was last checked.' }
-            files: { type: array, items: { type: string }, description: 'The files with new logic. Empty unless new_logic is yes.' }
-            why: { type: string, description: 'One sentence: what the resolution wrote.' }
-          required: [new_logic, files, why]
+            verdict: { type: string, enum: [reconciles, adds, none], description: 'none: the ruling step gave you no resolutions to judge. reconciles: every resolution only keeps both sides, takes one side unchanged, or adapts the change''s own code to what the landing branch changed, with no new decision, condition, default, error handling, or behaviour dropped from either side. adds: any resolution writes logic neither side had, changes what either side does, drops behaviour, or you cannot tell.' }
+            files: { type: array, items: { type: string }, description: 'The files where a resolution adds. Empty unless verdict is adds.' }
+            why: { type: string, description: 'One sentence: what the resolutions wrote, naming the file and lines for adds.' }
+          required: [verdict, files, why]
         ruling:
           type: object
           additionalProperties: false

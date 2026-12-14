@@ -32,7 +32,7 @@ $ruling.output.text
 
 This is a fact about the commits, not a judgment: use it as it is. When it covers them, the operator already said `land` to this change, and the factory carries that out instead of asking again, if it still holds as you read the host now. Fill `ruling`: `holds` is true only when all of these hold, and false when any fails or you cannot tell:
 
-- the ruling step above says it covers the commits;
+- the ruling step above says it covers the commits, or says it covers them only if the resolutions reconcile and your `resolution` is `reconciles`;
 - the project's checks are green at the head you read;
 - every line in your `failed` list also failed in the gate run the operator answered, or in the last gate run before it when the answer was to the land stage (`earlier_gates` has their results), or fails now only because of the commits the ruling covers, such as the checks line for a merge of the landing branch no check of ours read;
 - no review and no review comment on the change came in after the ruling's time;
@@ -60,11 +60,12 @@ Being behind the branch the change targets, or conflicting with it, is not the c
 
 Other changes may be waiting to land on the same branch. Where the host lists them, look at the open changes proposed against it that are not drafts and touch files this one touches. When landing this one would stop another from merging, or another landing first would stop this one, say which in your `why`, and in the ask's context when you ask, with the order you would land them in. The larger or older change goes first: bringing a small change up to date costs less than a second round on a large one. One order for the same changes, not one per gate: when another of them already waits to land with an order proposed (`archon workflow attention --json` lists the open asks with their context), use that order and say so. Propose a different one only for a reason it missed, and name that reason, so the operator sees one order or a disagreement with its cause, never two orders side by side.
 
-The catch-ups since the change was last checked, oldest first (`[]` when there was none):
+When the ruling step gave you hand-resolved merges (the remerge diffs after its last line), judge them and fill `resolution`; otherwise its `verdict` is `none`. A remerge diff shows what the person or agent who merged wrote on top of git's own merge, conflict markers included. The question is whether each resolution only reconciles the change's own edits with what the landing branch changed, or adds behaviour of its own:
 
-$INPUTS.catchups
+- `reconciles`: it keeps both sides (both entries, both imports, both test cases), takes one side unchanged, or adapts the change's own code to what the landing branch changed (a renamed or re-signatured function, a moved file, a new required argument, a regenerated file), with no new decision, condition, default or error handling, and no behaviour dropped from either side.
+- `adds`: it writes logic neither side had, changes what either side's code does, drops behaviour one side had, or you cannot tell.
 
-When one of them found that the change itself differs from what was approved, the merge with the landing branch wrote code that no review read. Its result names the commits before and after and the files that differ (`compared`). Compare what the change itself adds and removes in those files, against the landing branch, before and after, and fill `resolution`: whether the difference is new logic (not only tests, docs, lockfiles, formatting or code taken over unchanged from the landing branch), and which files. This is recorded and nothing acts on it yet: keep it out of the ask, and out of what you decide.
+Read the merges themselves with git where the diff is cut or unclear. Be strict: `reconciles` lands code no review read on the strength of the operator's earlier answer. When you judge `adds`, say in the ask's context which file and lines are new, so the operator reads only those.
 
 Change nothing: not the checkout, not the host.
 
