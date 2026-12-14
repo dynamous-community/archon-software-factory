@@ -13,7 +13,7 @@
     "sf.last_round_would_narrow": "Rounds-used-up asks one narrowed round would have settled",
     "sf.split_cut_reviewed": "Splits the cut-review shadow read, by whether the cut met the policy",
     "sf.split_cut_flagged": "Split members the cut-review shadow flagged",
-    "sf.landgate_unchecked_commits": "Commits at the land gate that no approving check read, by whether the head moved and what the policy decided"
+    "sf.landgate_unchecked_commits": "Land-gate commits no approving check read, by head movement and policy decision"
   },
   "cards": [
     {
