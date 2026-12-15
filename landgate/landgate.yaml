@@ -76,8 +76,15 @@ display:
 nodes:
   - id: onto
     display: { label: Reads the landing branch }
+    # A branch neither this checkout nor its remote has (empty, or text such as `""`) fails
+    # here, naming it, instead of reaching git in a script as `refs/heads/""`. With no host the
+    # landing branch is local, so a local branch counts.
     bash: |
-      echo "${INPUTS_LAND_ON:-$BASE_BRANCH}"
+      onto="${INPUTS_LAND_ON:-$BASE_BRANCH}"
+      git rev-parse --verify -q "refs/heads/$onto" >/dev/null 2>&1 \
+        || git ls-remote --exit-code --heads origin "refs/heads/$onto" >/dev/null 2>&1 \
+        || { echo "landgate: the branch to land on is '$onto', which neither this checkout nor origin has" >&2; exit 1; }
+      echo "$onto"
 
   # The commits on the head that no approving check read, from the item's runs and git, so
   # the gate states them in its ask and judges the policy's checks line from them.
