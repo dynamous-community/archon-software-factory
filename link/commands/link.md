@@ -40,11 +40,11 @@ You are in a checkout of the project. Change nothing in it.
 
 `archon workflow runs --item <key>` shows any item of the factory: its runs with their outcomes, its links with their ids, its open asks and its answers. An item has landed when it shows a merge or a `land` run that ended `landed`. An item with no runs was never ordered. Read this item with it too.
 
-You record a link from this item, and end one, yourself:
+You record a link from this item, and end one, yourself. Read this item's project and key first (`archon workflow runs --item-of $WORKFLOW_ID --json` gives `item.projectKey` and `item.key`), then:
 
 ```bash
-archon workflow link --item-of $WORKFLOW_ID --kind <depends_on|part_of|duplicate_of> --to <the other item's key> --as link
-archon workflow link --end <link id> --as link
+archon link record --project <projectKey> --item <key> --kind <depends_on|part_of|duplicate_of> --to <the other item's key> --as link
+archon link end --link <link id> --as link
 ```
 
 A recorded `depends_on` is what starts this stage on this item again when the other item ends. So record one for every item you wait on, and end it when the item no longer waits on that one: it landed, or an operator said not to wait.
