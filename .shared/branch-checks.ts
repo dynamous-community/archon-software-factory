@@ -30,6 +30,21 @@ export function checksAt(ref: Ref, revision: string): CommitChecks {
 export const finished = (commit: CommitChecks) => commit.units.length > 0 && !commit.pending && !commit.cancelled;
 
 /**
+ * The head of `branch` and the checks named in `names` there, counting only the checks pushes
+ * to the branch ran (`checks.commit` at `{ kind: branch }`): a hand dispatch or a schedule on
+ * the same commit is not the branch's state. `settled` when every named check reported and
+ * finished, and none was cancelled; `failing` are those that failed.
+ */
+export function branchHead(repo: Ref['repo'], branch: string, names: string[]) {
+  const read = forge('checks.commit', { repo, at: { kind: 'branch', name: branch } });
+  const named = read.units.filter(unit => names.includes(unit.unit.name));
+  const settled = names.every(name => named.some(unit => unit.unit.name === name))
+    && named.every(unit => unit.phase === 'completed' && (unit.result ?? unit.nativeResult) !== 'cancelled');
+  const failing = [...new Set(named.filter(unit => unit.state === 'red').map(unit => unit.unit.name))];
+  return { revision: read.revision, settled, failing };
+}
+
+/**
  * The newest of `commits` (newest first) where every check named in `names` has reported,
  * finished, and none was cancelled, and which of them failed there. `read` is how many
  * commits were read to find it. `commit` is empty when none of them finished.

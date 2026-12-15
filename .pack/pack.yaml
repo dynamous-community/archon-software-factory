@@ -951,6 +951,23 @@ bindings:
       change: { input: change }
   # The land stage found the change's checks still running and left a wait on them; when they
   # settle, the same stage starts again in the same checkout and reads them.
+  # The land stage found its landing branch red and left a wait on the branch; the first time
+  # the branch's head settles green, the same stage starts again in the same checkout.
+  land-after-branch-green:
+    workflow: land
+    resource: land
+    capacity: 1
+    overlap: queue
+    event:
+      kind: branch.checks.settled
+      actions: [settled]
+    wake: { workflow: land, wait: branch-green, about: branch.name, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      land_on: { input: land_on }
+      answers: { item: answers }
+      change: { input: change }
+      noticed: { input: noticed }
   land-after-checks:
     workflow: land
     resource: land
