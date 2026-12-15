@@ -102,7 +102,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
 4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
 5. **Forge access.** Every GitHub project needs this, not only label intake: the forge plugin is how the factory reads issues and opens, checks and merges pull requests. Install it and run the check in [step 2 of Set it up](#2-check-forge-access). The check names only where the credential came from, so run `gh auth status` and tell the person which GitHub account the factory will act as.
 6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
-7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them): run the command in the project's checkout with only `--repo`. It chooses the machine's name, the Archon user, the checkout and a folder outside the repository by itself and prints each; tell the person what it chose in plain words rather than asking them to pick values they have never seen. Ask only whether this machine should have a fixed name, which matters when the bindings will be written again later, and who may start work by label, in plain words, for example: *adding the `factory` label to an issue orders it, and `factory-review` on a pull request starts a review, and both spend this machine's agent runs and accounts. Who should be able to start work that way?* The default is the person's own forge login (`gh api user --jq .login`); add others only when they name them. Pass the answer as `--labellers <login,...>`: the label bindings then start only for those logins. Without `--labellers`, anyone who can label an issue or a pull request in the repository starts work on this machine.
+7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them): run the command in the project's checkout with only `--repo` and `--apply`. It chooses the machine's name, the Archon user, the checkout and a folder outside the repository by itself and prints each; tell the person what it chose in plain words rather than asking them to pick values they have never seen. Ask only whether this machine should have a fixed name, which matters when the bindings will be written again later, and who may start work by label, in plain words, for example: *adding the `factory` label to an issue orders it, and `factory-review` on a pull request starts a review, and both spend this machine's agent runs and accounts. Who should be able to start work that way?* The default is the person's own forge login (`gh api user --jq .login`); add others only when they name them. Pass the answer as `--labellers <login,...>`: the label bindings then start only for those logins. Without `--labellers`, anyone who can label an issue or a pull request in the repository starts work on this machine.
 8. **Skills.** Recommend installing both skills for the person's user, so every project and every new session has them, rather than into this repository:
    - `archon skill add ~` installs `archon-cli`, which teaches an agent Archon's own commands.
    - `archon skill add --pack dynamous-community/archon-software-factory ~` installs the factory's skill: where items are, what waits on the person, ordering and answering.
@@ -202,10 +202,10 @@ The pack declares these rules; a declaration starts nothing. This step writes th
 Run this in the project's checkout:
 
 ```bash
-archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name>
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --apply
 ```
 
-It fills in the rest itself, printing each value it chose:
+`--apply` writes the files and registers them: the rules go into Archon's triggers directory (`~/.archon/triggers/`, or `triggers/` under `ARCHON_HOME`), where each is active at once. The command fills in the rest itself, printing each value it chose:
 
 | Flag | Default | Give it when |
 |---|---|---|
@@ -226,20 +226,11 @@ The command needs the project's base branch, the branch changes land on. It read
     baseBranch: main
   ```
 
-The command prints what it wrote in four groups. Act on each:
+The command prints what it did in three parts:
 
-- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the two fire-only files and the four event files.
-
-  ```bash
-  p="$HOME/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
-  for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|drain|order-on-label|inspect-on-label|stage-host-after-checks|catchup-after-checks|land-after-checks|land-after-branch-green|landed-after-checks) ;; *) archon trigger add "$f" ;; esac; done
-  ```
-
-  Each file is named `<pack>-<owner>-<name>-<binding>-<digest>.json`. The loop takes the binding part of each name and skips the nine that are exactly `order`, `drain`, `order-on-label`, `inspect-on-label`, `stage-host-after-checks`, `catchup-after-checks`, `land-after-checks`, `land-after-branch-green` and `landed-after-checks`; every other file is registered. In PowerShell, run the printed `archon trigger add` lines instead.
-
-  Registering all of them can take several minutes. It is done when the loop returns; `archon trigger check` then lists them. A file is active as soon as it is added.
+- **Run-ended bindings** and **asks-settled bindings**: over a hundred rules. The apply registered them and prints how many it added; there is nothing more to do for these.
 - **Fire-only bindings**: two files, the order file (`...-order-<digest>.json`) and the drain file (`...-drain-<digest>.json`). Do not add them. You fire the order file by hand in step 5, and the drain file when you [drain the backlog](#drain-the-backlog).
-- **Event bindings**: seven files. Do not add them with `archon trigger add`: it takes the file, and `archon trigger check` then fails. They go into a sources file, which two setups below describe. `...-order-on-label-<digest>.json` and `...-inspect-on-label-<digest>.json` are for [label intake](#label-intake-a-label-is-a-work-order); leave them unless you set that up. `...-stage-host-after-checks-<digest>.json`, `...-catchup-after-checks-<digest>.json`, `...-land-after-checks-<digest>.json`, `...-land-after-branch-green-<digest>.json` and `...-landed-after-checks-<digest>.json` are for [CI waits](#ci-waits), which a project with CI needs.
+- **Event bindings**: seven files. `--apply` does not register them, and `archon trigger add` must not: it takes the file, and `archon trigger check` then fails. Each file's `binding` object goes into a sources file, which two setups below describe. `...-order-on-label-<digest>.json` and `...-inspect-on-label-<digest>.json` are for [label intake](#label-intake-a-label-is-a-work-order); leave them unless you set that up. `...-stage-host-after-checks-<digest>.json`, `...-catchup-after-checks-<digest>.json`, `...-land-after-checks-<digest>.json`, `...-land-after-branch-green-<digest>.json` and `...-landed-after-checks-<digest>.json` are for [CI waits](#ci-waits), which a project with CI needs.
 
 Then check everything that is registered:
 
@@ -282,9 +273,9 @@ A work order is a small JSON file. `key` and one of `source` or `text` are requi
 | `items` | For [an order of several items](#order-several-items-at-once): the members, each with its own `key`, a `source` or `text`, and optionally `depends_on`. | Empty: an order of one item. |
 
 ```bash
-archon trigger fire --config ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
+archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
 # or, for one issue, with no file:
-archon trigger fire --config ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=https://github.com/<owner>/<repo>/issues/123
+archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=https://github.com/<owner>/<repo>/issues/123
 ```
 
 The command returns as soon as the order is taken; the stages that follow run in the background. The first order registers the project with Archon; there is no separate step. The order becomes a work item, and the engine starts each next stage when the one before ends: triage, the split when triage calls for one, the link stage, plan, build, check and host rounds, the land gate, the land stage, the landed check and the discoveries drain. After the last member of a work order, the [order-done stage](#when-a-work-order-is-done) reports the order. An order that names only a `key` orders that item again from its own last order.
@@ -361,7 +352,7 @@ Four things to know:
 | See what waits on you | `archon workflow attention` (add `--watch` to keep it open) |
 | Answer an ask | `archon workflow answer --ref <ask ref> --choose <option> --text "why"` |
 | See where an item is | `archon workflow runs --item <key>` |
-| Order an item | `archon trigger fire --config <the order file> --input key=issue-123 --input source=<issue URL>` |
+| Order an item | `archon trigger fire --binding <the order file> --input key=issue-123 --input source=<issue URL>` |
 | Put an urgent item or work order first | `archon workflow priority --item <key>` (`--clear` takes it back) |
 | Watch it in a browser | `ARCHON_TRIGGER_HOST=<host> archon serve`, then the Factory section of the Console |
 | Stop new work for a while | `archon hold set`, then `archon hold lift` |
@@ -466,13 +457,13 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 
 **Change it when** the factory should run on different models than your other Archon work, or you want to try a model setup without touching the install config.
 
-**How.** Write the file, for example `factory-run-config.yaml` holding the `aliases:` block above, then generate and register the bindings with it:
+**How.** Write the file, for example `factory-run-config.yaml` holding the `aliases:` block above, then write and register the bindings with it, passing every other option you wrote them with before:
 
 ```bash
-archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --config <path to factory-run-config.yaml> --force
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --config <path to factory-run-config.yaml> --apply
 ```
 
-`--force` replaces the files already in `~/.archon/bindings/<owner>/<name>`. Run each `archon trigger add` line again, then `archon trigger check`.
+The apply replaces each registered file that now carries the config. Then run `archon trigger check`.
 
 An item keeps the config its most recent run started with, so editing the file changes new items and not items in flight. To change one item, start a run on it by hand with the new file: `archon workflow run <workflow> --item <key> --config <file>`. Later starts on the item carry that config.
 
@@ -547,7 +538,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
 **How, on an install that receives no webhooks** (a laptop, a machine behind NAT). Archon reads the label from the forge on a timer.
 
 1. Archon carries the GitHub plugin that reads the label, named `archon:github` in the sources file below; nothing is built or copied. Write the bindings with `--labellers <your login>` ([step 4](#4-write-the-bindings-for-your-repository-and-register-them)), so only you start work by label.
-2. Write a sources file, for example `~/.archon/bindings/<owner>/<name>/sources.json`. Paste the whole content of the generated `...-order-on-label-<digest>.json` file as the one entry of `bindings`:
+2. Write a sources file, for example `~/.archon/bindings/<owner>/<name>/sources.json`. Copy the `binding` object of the generated `...-order-on-label-<digest>.json` file, not the whole file, as the one entry of `bindings`: the plugin refuses keys it does not know.
 
    ```json
    {
@@ -560,7 +551,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
          "config": {
            "version": 1,
            "host": "github.com",
-           "bindings": [ <the object from the order-on-label file> ]
+           "bindings": [ <the binding object from the order-on-label file> ]
          }
        }
      ]
@@ -628,7 +619,7 @@ It needs a forge plugin as new as your Archon (`archon plugin update coleam00/Ar
 **How.**
 
 1. Write the bindings ([step 4](#4-write-the-bindings-for-your-repository-and-register-them)). Five of the files `archon pack bindings` lists under "Event bindings" are the wakes: `...-stage-host-after-checks-<digest>.json`, `...-catchup-after-checks-<digest>.json`, `...-land-after-checks-<digest>.json`, `...-land-after-branch-green-<digest>.json` and `...-landed-after-checks-<digest>.json`.
-2. Put the whole object of each file into `bindings` of the GitHub source in the file `ARCHON_WEBHOOK_SOURCES` names, beside the label bindings if you have them, and give that source `"observe": { "everySeconds": 60 }`. A source that also receives webhooks (`webhookSecretEnv`) keeps it and adds `observe`. The [label intake](#label-intake-a-label-is-a-work-order) section shows the file.
+2. Copy the `binding` object of each file, not the whole file, into `bindings` of the GitHub source in the file `ARCHON_WEBHOOK_SOURCES` names, beside the label bindings if you have them, and give that source `"observe": { "everySeconds": 60 }`. A source that also receives webhooks (`webhookSecretEnv`) keeps it and adds `observe`. The [label intake](#label-intake-a-label-is-a-work-order) section shows the file.
 3. Install the [wake timer](#the-wake-timer), or run `archon serve` with the same `ARCHON_WEBHOOK_SOURCES`: one of them does the reading.
 4. Check: `archon trigger check` lists the source under `observing`, and lists a wake binding that nothing observes under `unobservedWakes`.
 
@@ -765,10 +756,10 @@ One item is one change. These cover bigger work, items that depend on each other
 **How.** Set `drain` (and `drain_policy`, when the project has one) in the [settings file](#policy-files-and-project-settings), then fire the drain file `archon pack bindings` wrote, with a new key for each drain:
 
 ```bash
-archon trigger fire --config ~/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-drain-<digest>.json --input key=drain-$(date +%Y-%m-%d)
+archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-drain-<digest>.json --input key=drain-$(date +%Y-%m-%d)
 ```
 
-The drain's run and its asks are on that item: `archon workflow runs --item drain-<date>`. Register the `order-after-drain` and `drain-after-answers` files with the others; the loop in step 4 does. A drain is not started on a timer: a tick is about no item, and a drain needs one. Run the command above from your own scheduler (cron, a launchd job) with the dated key when you want it regular.
+The drain's run and its asks are on that item: `archon workflow runs --item drain-<date>`. Register the `order-after-drain` and `drain-after-answers` files with the others; the apply in step 4 does. A drain is not started on a timer: a tick is about no item, and a drain needs one. Run the command above from your own scheduler (cron, a launchd job) with the dated key when you want it regular.
 
 **Measure it.** `archon metrics sf.drain_picked` counts the issues drains picked, one record per issue, and `sf.drain_ordered` the ones a drain ordered. [`evals/drain`](evals/drain/) has a backtest: what a drain would have picked on a past date, against what the maintainers ordered in the three days after.
 
@@ -992,23 +983,23 @@ archon workflow status    # lists running runs and queued starts; wait until non
 archon hold set
 ```
 
-Wait for running runs too: the start a run owes when it ends is matched against the binding files as they are at that moment. If you must update with runs running or starts queued, note their items first, and after step 5 look in `archon trigger list` for a refused start and start that stage on its item again by hand.
+Wait for running runs too: the start a run owes when it ends is matched against the binding files as they are at that moment. If you must update with runs running or starts queued, note their items first, and after step 4 look in `archon trigger list` for a refused start and start that stage on its item again by hand.
 
 ```bash
 archon plugin update dynamous-community/archon-software-factory
-archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --force
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --apply --dry-run --run-as <user>
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --apply
 ```
 
-Pass every option you wrote the bindings with again: `--config`, `--labellers`, and `--workflow-source`, `--host`, `--run-as` and `--cwd` if you used them. Without one, every file it shapes comes out different from the one registered, and the list no longer tells you what the update changed. Then:
+Pass every option you wrote the bindings with again: `--config`, `--labellers`, and `--workflow-source`, `--host`, `--run-as`, `--cwd` and `--out` if you used them. Without one, every file it shapes comes out different from the one registered, and the apply replaces them all with files that carry the default. The dry run prints what the apply would add, replace and remove, and changes nothing; it needs `--run-as`, which `archon trigger whoami` prints. The apply then registers the bindings the pack added or changed and removes the ones it dropped, in Archon's triggers directory and in the bindings folder. It touches only files it wrote for this pack and repository. Then:
 
-1. Run every `archon trigger add` line the command printed. A file with the same name replaces the one registered before.
-2. Remove what the pack no longer declares. A binding the update dropped leaves its old file in Archon's triggers directory (`~/.archon/triggers/`, or `triggers/` under `ARCHON_HOME`). Delete each file there that an earlier `pack bindings` run wrote for this repository and that is not in the list the command just printed. `archon trigger check` reports a leftover whose stage no longer exists.
-3. Put every event binding the command printed into your sources file again, replacing the object with the same `bindingId` and adding new ones: `...-order-on-label-`, `...-inspect-on-label-`, and the [CI waits](#ci-waits) wakes `...-stage-host-after-checks-`, `...-catchup-after-checks-`, `...-land-after-checks-`, `...-land-after-branch-green-` and `...-landed-after-checks-`. These are not registered with `archon trigger add`. A watch that is already running read the old file, so restart the [wake timer](#the-wake-timer) job afterwards.
-4. Run `archon trigger check` and fix what it reports.
+1. If the apply refuses files because they have no `pack` field, an Archon before 0.19 wrote them, before files recorded the pack that wrote them. When you never edited them by hand, run the apply once more with `--force`: it takes them over and replaces them with the pack's files. Otherwise leave `--force` out: it replaces a file you edited by hand.
+2. Bring the event bindings in your sources file in step. The apply does not write that file. For each event file it added or replaced (`...-order-on-label-`, `...-inspect-on-label-`, and the [CI waits](#ci-waits) wakes `...-stage-host-after-checks-`, `...-catchup-after-checks-`, `...-land-after-checks-`, `...-land-after-branch-green-` and `...-landed-after-checks-`), copy its `binding` object into the sources file in place of the entry with the same `bindingId`, or as a new entry. Delete each entry the apply names as dropped. A watch that is already running read the old file, so restart the [wake timer](#the-wake-timer) job afterwards.
+3. Run `archon trigger check` and fix what it reports.
 
    If `archon pack bindings` refuses a binding that "starts another on the same item", the pack has a binding that starts the stage whose end fires it. `archon validate workflows` does not report that yet (coleam00/Archon issue 7271), so a pack that validates can still be refused here. Nothing was written: report it to the pack, and keep the bindings you have.
-5. Run `archon hold lift`.
-6. Install the [skill](#install-the-skill) again.
+4. Run `archon hold lift`.
+5. Install the [skill](#install-the-skill) again.
 
 The hold keeps a stage from ending in the middle of the update, when half the bindings are new. A run that started before the update finishes on the pack revision it started with.
 
