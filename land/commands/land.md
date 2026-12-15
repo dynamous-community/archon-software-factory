@@ -43,6 +43,8 @@ What must hold:
 - The branch the change targets is the landing branch. When it is proposed against another branch, stop and name both. Do not retarget it and do not merge it.
 - It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks at the head have not finished, or one has not started, end `waiting` and say which: the stage then waits for them and starts again when they settle, as it would for any check that is still running. Stop only for a check that is missing for good.
 - The head you read the checks at is the combined tree's `head`. When the change moved since, it is behind.
+- A change still in draft is not a reason to stop: its checks may not have run, because drafts often skip them. When the only thing missing is checks a draft never ran, end `merge`. The merge step takes it out of draft, which starts them, and the stage waits for them before anything merges.
+- A pull request a maintainer already merged by hand never reaches you: a step before you records it as landed.
 - Change nothing on the host, and nothing in the checkout.
 
 When all of that holds, end `merge`, with `method` as the land policy says (`squash` unless it says otherwise). A script then re-reads the landing branch and merges the change pinned to `head`, only onto the base the combined tree was checked on; when the branch moved, nothing is merged and the change comes back here through catch-up.

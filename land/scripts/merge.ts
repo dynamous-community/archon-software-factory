@@ -9,7 +9,8 @@
 //
 // Inputs: `change`, where the change is proposed; `combined`, the combined node's result;
 // `decided`, the land agent's result, with the merge `method`.
-// Outcomes: `landed` (with the landed commit); `moved`, the landing branch moved past the
+// Outcomes: `landed` (with the landed commit); `waiting`, the change was a draft and was taken
+// out of draft, so its checks run first; `moved`, the landing branch moved past the
 // checked base and nothing was merged; `stop`, nothing checked the change, or the forge
 // refused or could not confirm the merge, with what it said and, for a refusal, its typed
 // kind in `refusal`.
@@ -51,6 +52,15 @@ function land() {
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') throw new Error(`merge: ${change} names no pull request on the forge`);
   const ref = { repo: where.repo, number: where.subject.number };
+  // A cleared change can still be a draft: the host round keeps one when an answer says so.
+  // The land stage owns leaving draft. A draft's checks may never have run (CI often skips
+  // drafts), so it is taken out of draft here and the stage waits for the checks that starts,
+  // instead of merging what nothing ran on. `land-after-checks` starts it again when they settle.
+  if (forge('pr.view', { ref })?.pr.is_draft === true) {
+    forge('pr.ready', { ref });
+    return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
+      said: 'The change was cleared to land but was still a draft, so it was taken out of draft. Its checks run now, and the land stage starts again when they settle.' };
+  }
   let merged;
   try {
     merged = forge('pr.merge', { ref, method, conditions: { head } });
