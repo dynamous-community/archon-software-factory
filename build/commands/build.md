@@ -34,6 +34,8 @@ You are in your own checkout of the project, on your own branch. Commit your wor
 
 Your turn's end is the end of this stage: nothing wakes you later. Work that you hand to a helper is yours to wait for and to read before you end, and you give your result once, after everything you started has finished. Do not schedule anything for later.
 
+A file this run keeps beside the change, such as evidence the item asks you to save, goes in `$ARTIFACTS_DIR`, this run's artifacts directory. Never write anywhere under the workflow source that `$PACK_DIR` is in, and never into a directory under Archon's home that you work out yourself: the source is shared by every run started from it and checked for changes, so one stray file there fails this run and the runs after it.
+
 Where this change lands: `$BASE_BRANCH`. Your checkout was cut from it, so build on it and propose the change against it.
 
 Docs that your change makes untrue are part of the change. Bring them in line in the same work.
