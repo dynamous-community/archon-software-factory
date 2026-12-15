@@ -44,7 +44,7 @@ You record a link from this item, and end one, yourself. Read this item's projec
 
 ```bash
 archon link record --project <projectKey> --item <key> --kind <depends_on|part_of|duplicate_of> --to <the other item's key> --as link
-archon link end --link <link id> --as link
+archon link withdraw --link <link id> --as link
 ```
 
 A recorded `depends_on` is what starts this stage on this item again when the other item ends. So record one for every item you wait on, and end it when the item no longer waits on that one: it landed, or an operator said not to wait.
