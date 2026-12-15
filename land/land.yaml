@@ -86,6 +86,7 @@ display:
     - label: Before merging
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
+        - { title: Merged by hand, text: "Ends the landing as landed when a maintainer already merged the change, and records that merge", icon: git-merge, kind: script, covers: [already] }
         - { title: Check command, text: "Reads the land policy as the landing branch has it now: the command for the combined tree, and the checks that must hold on the branch", icon: book-open, kind: agent, covers: [policy, command] }
         - { title: Red branch, text: "While the landing branch is red, lands only its repair; any other change waits until the branch is green", icon: circle-alert, kind: script, covers: [hold] }
     - label: Merge
@@ -106,9 +107,29 @@ nodes:
   # an agent reads it into one typed value, and the script below runs exactly that.
   # The project's land policy as the landing branch has it now, not as this run's checkout
   # (the change's branch) has it. The gate and the landed check read it the same way.
+  # A pull request a maintainer already merged by hand lands as it is: its merge is recorded
+  # on the item, and nothing after this runs.
+  - id: already
+    display: { label: Reads whether the change was already merged }
+    depends_on: [onto]
+    runtime: bun
+    script: already
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      onto: $onto.output
+    output_format:
+      type: object
+      properties:
+        merged: { type: boolean }
+        commit: { type: string, description: 'The commit it merged as. Empty unless merged.' }
+        why: { type: string }
+      required: [merged, commit, why]
+
   - id: policy
     display: { label: Reads the land policy on the landing branch }
-    depends_on: [onto]
+    depends_on: [onto, already]
+    when: "$already.output.merged == false"
     runtime: bun
     script: policy
     mutates_checkout: false
@@ -221,7 +242,7 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [landed, moved, stop] }
+        outcome: { type: string, enum: [landed, waiting, moved, stop] }
         onto: { type: string }
         base: { type: string, description: 'The base the combined tree was checked on.' }
         now: { type: string, description: 'With moved: where the landing branch is now. With landed: the landed commit''s first parent.' }
@@ -237,7 +258,7 @@ nodes:
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the merge's answer }
-    depends_on: [hold, land, merge]
+    depends_on: [already, hold, land, merge]
     # The merge node is skipped unless the agent decided to merge, and everything after the
     # hold is skipped when the branch is red; a failed one skips this.
     trigger_rule: none_failed_min_one_success
@@ -248,7 +269,8 @@ nodes:
       last: { from: $land.output, if_skipped: "" }
       merged: { from: $merge.output, if_skipped: "" }
       combined: { from: $combined.output, if_skipped: "" }
-      held: $hold.output
+      held: { from: $hold.output, if_skipped: "" }
+      already: $already.output
       change: $INPUTS.change
       noticed: $INPUTS.noticed
       delivered: ""   # gate only

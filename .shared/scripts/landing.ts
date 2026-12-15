@@ -48,20 +48,26 @@ const merged = gate ? null : parse('merged');
 // the branch, and `land-after-branch-green` starts it again the first time its head is green.
 // A day of red makes the wait overdue, which attention lists.
 const held = gate ? null : parse('held');
+// Land only: a maintainer already merged the change by hand; its merge is recorded and the
+// landing ends `landed`.
+const already = gate ? null : parse('already');
+const byHand = already?.merged === true;
 const isHeld = held?.outcome === 'held';
 const BRANCH_WAIT_MINUTES = 24 * 60;
 // Land only: the change's checks are still running. It waits on them at the pull request's
 // head, and `land-after-checks` starts the stage again when they settle. When the forge
 // names no head to wait at, it asks with what the forge said instead of waiting on nothing.
-const waited = !gate && !isHeld && !merged && last.outcome === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+// The land agent ends `waiting` on running checks; the merge step ends it after taking a
+// cleared draft out of draft, which starts the checks a draft skipped.
+const waited = !gate && !isHeld && String(merged?.outcome ?? last.outcome ?? '') === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
 const waits = isHeld
   ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
-const decided = gate ? (carried ? 'land' : shadow ? 'ask' : would) : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
+const decided = gate ? (carried ? 'land' : shadow ? 'ask' : would) : byHand ? 'landed' : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
 const outcome = decided === 'waiting' && !waits.length ? 'ask' : decided;
 // An outcome that a binding hands on to the next stage leaves no ask.
 const handsOn = ['land', 'landed', 'moved', 'behind', 'returned', 'waiting', 'held'].includes(outcome);
-const summary = isHeld ? String(held.why ?? '') : [
+const summary = byHand ? String(already.why ?? '') : isHeld ? String(held.why ?? '') : [
   carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
   String(gate ? last.why ?? '' : last.summary || last.stop || ''),
   String(merged?.said ?? ''),
