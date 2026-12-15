@@ -19,7 +19,7 @@ else {
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') not(`${change} names no pull request on the forge.`);
   else {
-    const view = forge('pr.view', { ref: { repo: where.repo, number: where.subject.number } });
+    const view = forge('pr.view', { selector: { kind: 'number', ref: { repo: where.repo, number: where.subject.number } } });
     const commit = view?.merge_commit ?? '';
     if (view?.pr.state !== 'merged' || !commit) not(`The pull request is ${view?.pr.state ?? 'unread'}.`);
     else {

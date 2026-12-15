@@ -56,7 +56,7 @@ function land() {
   // The land stage owns leaving draft. A draft's checks may never have run (CI often skips
   // drafts), so it is taken out of draft here and the stage waits for the checks that starts,
   // instead of merging what nothing ran on. `land-after-checks` starts it again when they settle.
-  if (forge('pr.view', { ref })?.pr.is_draft === true) {
+  if (forge('pr.view', { selector: { kind: 'number', ref } })?.pr.is_draft === true) {
     forge('pr.ready', { ref });
     return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
       said: 'The change was cleared to land but was still a draft, so it was taken out of draft. Its checks run now, and the land stage starts again when they settle.' };
