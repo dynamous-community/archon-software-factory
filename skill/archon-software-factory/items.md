@@ -27,7 +27,7 @@ Read both with `archon workflow runs --item <key>`.
 | land `landed` | The landed check and the discoveries drain. `moved`: the landing branch moved after the combined-tree check, nothing was merged; the catch-up stage, then the land stage again. `behind`: the builder brings the change up to date with its landing branch, then the catch-up stage. `returned`: the builder, then the host round. `waiting`: the change's checks were still running, or it was a draft the stage took out of draft so they run; the stage starts again when they settle. A pull request a maintainer already merged by hand ends `landed`, with its merge recorded. `stop`, `ask`: an ask is open. `held`: the landing branch is red and this change is not its repair; the land run waits on the branch and starts again the first time its head is green, and after a day the wait is overdue in attention. |
 | catchup `ready` | The land stage, with no host round and no second land gate: the change is the one that was approved, and its checks are green. `changed`: the host round, then the land gate. |
 | landed `broken_here` / `fix` | A fix is ordered as its own item, `<key>-fix-<n>`, which depends on the landed item. `unclear`, `broken_before`: the branch is red and not by this change, so it gets a repair: an issue labelled `factory-repair`, ordered with priority as `issue-<n>`, unless one is open already. Only when that fails is an ask open. `not_landed`: an ask is open (`fix` starts the check again, which ends `fix`; `dismiss` leaves it), and so is `waiting` when the check already waited once or had no merge commit to wait on. `clear`, `none`: only recorded. |
-| close `dropped` / `reshape` | The item ended, and a comment on its issue says why and what has to happen first. The issue stays open; a new order opens the item again. `not_closed`: close the pull request by hand, then end the item. A failed run could not write the comment: `archon workflow resume <run id>`. |
+| close `dropped` / `reshape` | The item ended, and a comment on its issue says why and what has to happen first. The issue stays open; a new order opens the item again. `not_closed`: close the pull request by hand, then end the item. A failed run could not write the comment: `archon workflow resume --run <run id>`. |
 | order-done `open` | Nothing: a member of the work order is still open. It runs on the work order's item each time a member lands, is dropped or goes back to shaping. `reported`: the order's report is in the result, and nothing was proposed. `proposed`: the members' shared branch is proposed against the base branch, and the land gate starts on the work order's item. `already`: reported before. |
 
 A run's full result: `archon workflow get <run-id> --json`, under `terminal_record.returns.value`.
@@ -39,25 +39,25 @@ First read `archon workflow runs --item <key>`. When it says the item's change m
 item is done whatever its last run says: do nothing. Never order an item again that has a
 change proposed; that plans and builds it a second time.
 
-- **Its last stage failed, or was killed.** Resume it in place: `archon workflow resume <run-id>`.
+- **Its last stage failed, or was killed.** Resume it in place: `archon workflow resume --run <run-id>`.
   It keeps the run's id, inputs, source, configuration and checkout, skips the nodes that
   completed, and runs the rest; a run where no node completed runs again from its first node.
   While a hold keeps it, on the install, its project or its item, the resume is refused
   (`held`, naming the `holds`): lift that hold first (`archon hold list` shows them).
   When a resume is refused because its checkout is gone, or it was cancelled, start it again from
-  its own record instead: `archon workflow run --supersedes <run-id>`, with no workflow name.
+  its own record instead: `archon workflow restart --run <run-id>`.
   Never start a stage by hand with `archon workflow run <stage> --item <key>` and nothing
   else: that run has none of the inputs the binding passes. Then read the item again and
   confirm the run is running.
 - **Its last stage was cancelled or abandoned** (`cancelled: true`). Nothing decided the item
-  by that: start the stage again from its record, `archon workflow run --supersedes <run-id>`,
+  by that: start the stage again from its record, `archon workflow restart --run <run-id>`,
   or end the item when the person says it is over.
 - **Its asks were answered and nothing started.** The answers chose nothing a binding acts
   on. Read them with the item, then start the next stage from the last run's record as
   above, or end the item.
 - **A run that observes it failed** (`kind: run_failed`, such as a landed check), or a run failed
   at launch. It does not stop the item. The entry names what clears it: a later run of that
-  workflow (`archon workflow run --supersedes <run-id>`), a resume when it says the run is
+  workflow (`archon workflow restart --run <run-id>`), a resume when it says the run is
   resumable, or an abandon.
 - **Its run's process is gone.** The item read names the run with its `resume` and
   `abandon` commands. Resume it. Abandon only a run whose process you checked is gone.
