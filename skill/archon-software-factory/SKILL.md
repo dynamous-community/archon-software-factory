@@ -108,7 +108,7 @@ these, suggest how to improve it; edit it only when the person agrees.
   { "key": "issue-42", "source": "...", "depends_on": "issue-41" }] }`. Each member is
   recorded as part of `wo-12` and ordered by itself. `depends_on` is optional: the
   factory's link stage finds and records which member waits for which. Never run
-  `archon workflow link` yourself. Stages queue past their capacity
+  `archon link record` yourself. Stages queue past their capacity
   (three orders, five builds and one landing at once by default), so fire them all.
 - **An item on its own branch.** Create the branch first, then order with
   `"land_on": "<branch>"`, which records it on the item:
