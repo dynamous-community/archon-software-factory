@@ -137,7 +137,7 @@ these, suggest how to improve it; edit it only when the person agrees.
   `archon item priority-set --project <project> --item <key>`, any time, also before it is
   ordered. At every stage its queued starts, and those of every item part of it, start before
   ordinary queued starts; nothing running is stopped for it.
-  `archon item priority-clear` with the same flags takes it back. Give priority only
+  `archon item priority-withdraw` with the same flags takes it back. Give priority only
   when the person asks: when everything has it, nothing does.
 
 ## Pause and resume
@@ -145,9 +145,9 @@ these, suggest how to improve it; edit it only when the person agrees.
 `archon hold set` stops every new start on the install, not only the factory's. Running
 stages finish, and orders, labels and answers are still recorded. A failed run's resume
 is refused too (`held`, with the `holds` that keep it): lift that hold before you resume
-anything; `archon hold list` shows every hold. `archon hold lift`
+anything; `archon hold list` shows every hold. `archon hold withdraw`
 starts what was kept. Set it before a pack or Archon update, when the machine is needed,
-or when spend must stop. Nothing lifts it on a timer, so say who must lift it.
+or when spend must stop. Nothing withdraws it on a timer, so say who must withdraw it.
 
 ## After a pack update
 
@@ -167,7 +167,7 @@ Follow "Update the pack" in the README, in this order:
 4. For each event file the apply added or replaced, copy its `binding` object into the sources file
    in place of the entry with the same `bindingId`, and delete each entry it names as dropped.
 5. `archon trigger check`, and fix what it reports.
-6. `archon hold lift`, then check that what the hold kept has started.
+6. `archon hold withdraw`, then check that what the hold kept has started.
 7. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace this skill (leave out `~` when it is installed in the project).
 
 Runs that started before the update finish on the pack revision they started with.

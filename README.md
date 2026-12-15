@@ -353,9 +353,9 @@ Four things to know:
 | Answer an ask | `archon workflow answer --ref <ask ref> --choose <option> --text "why"` |
 | See where an item is | `archon workflow runs --item <key>` |
 | Order an item | `archon trigger fire --binding <the order file> --input key=issue-123 --input source=<issue URL>` |
-| Put an urgent item or work order first | `archon item priority-set --project <project> --item <key>` (`archon item priority-clear` with the same flags takes it back) |
+| Put an urgent item or work order first | `archon item priority-set --project <project> --item <key>` (`archon item priority-withdraw` with the same flags takes it back) |
 | Watch it in a browser | `ARCHON_TRIGGER_HOST=<host> archon serve`, then the Factory section of the Console |
-| Stop new work for a while | `archon hold set`, then `archon hold lift` |
+| Stop new work for a while | `archon hold set`, then `archon hold withdraw` |
 
 **Merging.** The land gate asks before every merge unless the project sets `land_gate: policy`. Nothing enters on its own. See [what is not there yet](#what-is-not-there-yet).
 
@@ -384,10 +384,10 @@ To stop new work from starting without cancelling anything, set the install hold
 
 ```bash
 archon hold set
-archon hold lift
+archon hold withdraw
 ```
 
-While the hold is set, no new run starts from any source on the install, not only the factory's. Runs already going finish. Orders, labels and answers are still recorded, and the starts they cause are kept. `archon hold lift` starts what was kept, in the order it arrived. The hold survives restarts, and nothing lifts it on a timer. `archon workflow status` says when it is set, who set it and which starts it keeps.
+While the hold is set, no new run starts from any source on the install, not only the factory's. Runs already going finish. Orders, labels and answers are still recorded, and the starts they cause are kept. `archon hold withdraw` starts what was kept, in the order it arrived. The hold survives restarts, and nothing lifts it on a timer. `archon workflow status` says when it is set, who set it and which starts it keeps.
 
 </details>
 
@@ -960,7 +960,7 @@ Work through these in order, from the project's checkout.
 
 1. **Read the item.** `archon workflow runs --item <key>` shows its runs and outcomes, starts that wait and what each waits behind, whether the hold or the run limit is holding it, and its open asks.
 2. **An ask is open.** Nothing that follows a stage starts while its asks are open. `archon workflow attention` lists them.
-3. **The hold is set.** `archon workflow status` says so. Lift it with `archon hold lift`.
+3. **The hold is set.** `archon workflow status` says so. Withdraw it with `archon hold withdraw`.
 4. **A binding is broken or missing.** `archon trigger check` exits nonzero and names the file. `archon pack graph dynamous-community.archon-software-factory` shows every arrow between stages, whether it is active on this install, and which outcomes start nothing.
 5. **The item waits on another item.** Its last link run ended `waiting`. The item read lists what it depends on under `Links`, and the run's result names it in `waits_on`. See [items that wait](#items-that-wait).
 6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when nothing moves it: its last run failed, was cancelled or abandoned, left asks or waits that all closed with nothing started after them, or ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting` on a signal; a link run that ended `none`; a close step that ended `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped`, a close step that ended `dropped` or `reshape`, and a backlog drain that ended `off`, `proposed`, `nothing`, `order` or `answered`. The stages that only observe an item (`observes: true`: complexity, landed, inspect, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Nor is a host round, catch-up, land stage or landed check that ended `waiting`: it left a wait on the change's checks, which shows under `Waiting for` and as `overdue_wait` once it is late ([CI waits](#ci-waits)). Read any run's result with `archon workflow get <run-id> --json`.
@@ -998,7 +998,7 @@ Pass every option you wrote the bindings with again: `--config`, `--labellers`, 
 3. Run `archon trigger check` and fix what it reports.
 
    If `archon pack bindings` refuses a binding that "starts another on the same item", the pack has a binding that starts the stage whose end fires it. `archon validate workflows` does not report that yet (coleam00/Archon issue 7271), so a pack that validates can still be refused here. Nothing was written: report it to the pack, and keep the bindings you have.
-4. Run `archon hold lift`.
+4. Run `archon hold withdraw`.
 5. Install the [skill](#install-the-skill) again.
 
 The hold keeps a stage from ending in the middle of the update, when half the bindings are new. A run that started before the update finishes on the pack revision it started with.
@@ -1016,7 +1016,7 @@ The pack moved to the `dynamous-community` organization on 2026-11-26. GitHub re
 3. In your project, rename `.archon/packs/Wirasm.archon-software-factory.yaml` to `.archon/packs/dynamous-community.archon-software-factory.yaml` and commit it.
 4. Delete the pack's old trigger files from `$ARCHON_HOME/triggers` (their names start with `Wirasm`), and remove its old event bindings from your source's config.
 5. Write and register the bindings again as in [setup step 4](#4-write-the-bindings-for-your-repository-and-register-them), with `dynamous-community.archon-software-factory`.
-6. `archon trigger check`, then `archon hold lift`.
+6. `archon trigger check`, then `archon hold withdraw`.
 7. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace the skill (leave out `~` when it is installed in the project).
 
 Items that were under way keep their history. A stage that was waiting on an ask starts from the new bindings when the ask is answered.
