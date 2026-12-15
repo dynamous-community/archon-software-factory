@@ -75,12 +75,12 @@ export function repairIssue(red: {
 }
 
 /**
- * Give the repair's item priority, so every stage it queues at starts it ahead of ordinary
- * work. The script API has no call for it; this is the host CLI the API itself runs, named by
- * `ARCHON_CLI_COMMAND`.
+ * Give the repair's item, `key` in the project `projectKey` names, priority, so every stage it
+ * queues at starts it ahead of ordinary work. The script API has no call for it; this is the
+ * host CLI the API itself runs, named by `ARCHON_CLI_COMMAND`. A refusal exits 2.
  */
-export function prioritize(key: string): void {
+export function prioritize(projectKey: string, key: string): void {
   const argv = JSON.parse(process.env.ARCHON_CLI_COMMAND ?? '[]') as string[];
-  const run = Bun.spawnSync([...argv, 'workflow', 'priority', '--item', key, '--json'], { env: process.env, stdout: 'pipe', stderr: 'pipe' });
-  if (run.exitCode !== 0) throw new Error(`archon workflow priority --item ${key} failed (exit ${run.exitCode}): ${run.stdout.toString().trim() || run.stderr.toString().trim()}`);
+  const run = Bun.spawnSync([...argv, 'item', 'priority-set', '--project', projectKey, '--item', key, '--json'], { env: process.env, stdout: 'pipe', stderr: 'pipe' });
+  if (run.exitCode !== 0) throw new Error(`archon item priority-set --project ${projectKey} --item ${key} failed (exit ${run.exitCode}): ${run.stdout.toString().trim() || run.stderr.toString().trim()}`);
 }
