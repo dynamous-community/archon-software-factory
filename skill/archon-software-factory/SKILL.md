@@ -134,9 +134,10 @@ these, suggest how to improve it; edit it only when the person agrees.
   it has landed.
   `items.md` says how to read a waiting item.
 - **Priority.** When the person says an item or a work order is urgent, give it priority:
-  `archon workflow priority --item <key>`, any time, also before it is ordered. At every
-  stage its queued starts, and those of every item part of it, start before ordinary queued
-  starts; nothing running is stopped for it. `--clear` takes it back. Give priority only
+  `archon item priority-set --project <project> --item <key>`, any time, also before it is
+  ordered. At every stage its queued starts, and those of every item part of it, start before
+  ordinary queued starts; nothing running is stopped for it.
+  `archon item priority-clear` with the same flags takes it back. Give priority only
   when the person asks: when everything has it, nothing does.
 
 ## Pause and resume

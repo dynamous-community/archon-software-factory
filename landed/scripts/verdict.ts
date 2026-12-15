@@ -58,7 +58,10 @@ if (['broken_before', 'unclear'].includes(f.outcome) && runs?.merged && runs?.pr
         const key = `issue-${made.workitem.ref.number}`;
         // The engine starts the order only on items linked to this one (`items: /repair`).
         linkItem({ kind: 'depends_on', from: key });
-        prioritize(key);
+        // The repair's issue is an item of this item's project.
+        const projectKey = item()?.item.projectKey;
+        if (projectKey === undefined) throw new Error('This run is on no item, so the repair has no project to be given priority in.');
+        prioritize(projectKey, key);
         repair.push({ key, title: issue.title, source: made.workitem.url });
       }
       repairSaid = `Repair ${made.changed ? 'opened' : 'already open'}: ${made.workitem.url}.`;
