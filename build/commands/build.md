@@ -30,11 +30,11 @@ The build policy is what this project's maintainers hold the code of a change to
 
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
 
-A file this run keeps beside the change, such as evidence the item asks you to save, goes in `$ARTIFACTS_DIR`, this run's artifacts directory. Never write anywhere under the workflow source that `$PACK_DIR` is in, and never into a directory under Archon's home that you work out yourself: the source is shared by every run started from it and checked for changes, so one stray file there fails this run and the runs after it.
-
 You are in your own checkout of the project, on your own branch. Commit your work there.
 
 Your turn's end is the end of this stage: nothing wakes you later. Work that you hand to a helper is yours to wait for and to read before you end, and you give your result once, after everything you started has finished. Do not schedule anything for later.
+
+A file this run keeps beside the change, such as evidence the item asks you to save, goes in `$ARTIFACTS_DIR`, this run's artifacts directory. Never write anywhere under the workflow source that `$PACK_DIR` is in, and never into a directory under Archon's home that you work out yourself: the source is shared by every run started from it and checked for changes, so one stray file there fails this run and the runs after it.
 
 Where this change lands: `$BASE_BRANCH`. Your checkout was cut from it, so build on it and propose the change against it.
 
