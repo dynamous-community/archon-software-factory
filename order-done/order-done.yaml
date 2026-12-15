@@ -155,7 +155,11 @@ nodes:
       const read = parse('read') ?? {};
       const said = parse('report');
       const open = (read.members ?? []).filter((m: any) => m.state === 'open').map((m: any) => m.key);
-      const change = String(said?.change ?? '').trim();
+      // Only an order whose members landed on a branch of its own has anything to propose: one
+      // whose members each landed on the base branch is reported, whatever the report agent
+      // named, so the land gate never starts on an item with no change of its own.
+      const base = String(said?.base ?? '').trim();
+      const change = read.branch && base ? String(said?.change ?? '').trim() : '';
       const outcome = read.state !== 'done' ? String(read.state) : change ? 'proposed' : 'reported';
       const summary = outcome === 'open' ? `Still open: ${open.join(', ')}.`
         : outcome === 'already' ? 'This work order was reported before.'
@@ -194,7 +198,7 @@ nodes:
         sequence,
         metrics,
         change,
-        land_on: String(said?.base ?? ''),
+        land_on: change ? base : '',
         title: String(said?.title ?? ''),
         description: String(said?.description ?? ''),
       });
