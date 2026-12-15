@@ -20,7 +20,7 @@ What the last delivery run on this item ended with (`null` when there was none):
 
 $INPUTS.before
 
-When it names a change that is already proposed, continue that change; do not open a second one. Stay on your own branch in your own checkout: bring the change's commits onto it, commit there, and push to the change's branch (`git push origin HEAD:<its branch>`). Never check out another branch in this checkout; the next stage starts from it and refuses a checkout that is not on its own branch. When the plan or an operator's decision says to start over instead, the new change replaces the old one: once yours is open, close the old one without merging (`archon forge pr.close`), with a comment that names your change as the one that replaces it. Its branch stays. An item has one open change at a time.
+When it names a change that is already proposed, continue that change; do not open a second one. Stay on your own branch in your own checkout: bring the change's commits onto it, commit there, and push to the change's branch (`git push origin HEAD:<its branch>`). When the plan or an operator's decision says to start over instead, the new change replaces the old one: once yours is open, close the old one without merging (`archon forge pr.close`), with a comment that names your change as the one that replaces it. Its branch stays. An item has one open change at a time.
 
 The plan names under `carried_by` what in the project carries this outcome, and under `disappears` what the change removes. Build on that owner. When you find yourself adding a branch, a guard, a flag passed through layers or a second place that knows the same rule, and the plan did not name it, stop and look for the shape where the owner carries it; when there is none, say so in your notes, since the plan was wrong about the design and whoever reads the change needs to know.
 
@@ -30,7 +30,7 @@ The build policy is what this project's maintainers hold the code of a change to
 
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
 
-You are in your own checkout of the project, on your own branch. Commit your work there.
+You are in your own checkout of the project, on your own branch. Commit your work there. Never switch to another branch in this checkout or create one: the next stage starts from this checkout and refuses it when it is not on the branch you were given.
 
 Your turn's end is the end of this stage: nothing wakes you later. Work that you hand to a helper is yours to wait for and to read before you end, and you give your result once, after everything you started has finished. Do not schedule anything for later.
 
