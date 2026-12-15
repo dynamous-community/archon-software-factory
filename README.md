@@ -703,7 +703,7 @@ concurrency:
 **How, for one item on its own branch.** The pack does not create the branch. Create it first, from the project's checkout, then order with the same branch:
 
 ```bash
-archon workflow landing --item <key> --branch <branch> --from origin/<base branch>
+archon landing record --project <project> --item <key> --branch <branch> --from origin/<base branch>
 ```
 
 `--from` creates the branch on the project's remote from that start point and records it on the item; for a branch that exists, skip the command. Then put `"land_on": "<branch>"` in the order, which records it. A branch the remote does not have refuses the item's next run and names the command above.
@@ -711,7 +711,7 @@ archon workflow landing --item <key> --branch <branch> --from origin/<base branc
 **How, for several items that land together.** Create the branch, then [order the items as one work order](#order-several-items-at-once) with `"land_on": "<branch>"`:
 
 ```bash
-archon workflow landing --item <work order key> --branch <branch> --from origin/<base branch>
+archon landing record --project <project> --item <work order key> --branch <branch> --from origin/<base branch>
 ```
 
 The order records the branch on the work order's item, and a member that records no branch of its own takes the branch of the item it is part of. A branch the remote does not have refuses each member's first run and names the command above. The members land on the shared branch one at a time. When the last one is done, the [order-done stage](#when-a-work-order-is-done) proposes that branch against the base branch and hands the change to the land gate. A [split](#items-that-are-not-one-change) whose members land together records the branch on the split item and orders its members with `part_of` by itself, so they take it. When the remote does not have the branch, it starts no member and asks; an answer that says to create it lets the split create and record it.
