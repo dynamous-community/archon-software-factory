@@ -87,9 +87,9 @@ it, ask; do not guess a path.
 ```
 
 ```bash
-archon trigger fire --config ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
+archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
 # one issue, with no file:
-archon trigger fire --config ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=<issue url>
+archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=<issue url>
 ```
 
 `key` and one of `source` or `text` are required. A run reads the item as it was ordered:
@@ -155,15 +155,19 @@ Follow "Update the pack" in the README, in this order:
 1. `archon hold set`, and wait until `archon workflow status`
    shows no start queued. If the pack was already updated without a hold, set it now and go on.
 2. `archon plugin update dynamous-community/archon-software-factory`.
-3. `archon pack bindings dynamous-community.archon-software-factory --repo <the same repo> --force`,
+3. `archon pack bindings dynamous-community.archon-software-factory --repo <the same repo> --apply --dry-run --run-as <user>`,
    from the project's checkout, with any other flag setup passed (`--host`, `--config`, `--labellers` and so on).
    The binding files setup wrote show the host and config they carry; if you cannot tell, ask.
-4. Run every `archon trigger add` line it prints. A file with the same name replaces the old one.
-5. Delete from Archon's triggers directory only the files an earlier `pack bindings` run
-   wrote for this repository that are not in the new list. Leave every other file.
-6. `archon trigger check`, and fix what it reports.
-7. `archon hold lift`, then check that what the hold kept has started.
-8. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace this skill (leave out `~` when it is installed in the project).
+   Read what it would add, replace and remove, then run it again without `--dry-run`. It registers
+   the pack's bindings and removes the ones the pack dropped; it touches no file it did not write.
+   `archon trigger whoami` prints the user. When it refuses files because they have no `pack`
+   field (an Archon before 0.19 wrote them), ask before applying once with `--force`: it replaces
+   those files, and any hand edit in them.
+4. For each event file the apply added or replaced, copy its `binding` object into the sources file
+   in place of the entry with the same `bindingId`, and delete each entry it names as dropped.
+5. `archon trigger check`, and fix what it reports.
+6. `archon hold lift`, then check that what the hold kept has started.
+7. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace this skill (leave out `~` when it is installed in the project).
 
 Runs that started before the update finish on the pack revision they started with.
 
