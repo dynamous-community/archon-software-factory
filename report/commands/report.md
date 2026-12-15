@@ -34,7 +34,7 @@ $INPUTS.host
 
 It is one comment on the change, and it is replaced, never added to: `archon forge workitem.comment.upsert` writes the one comment that begins with the marker `<!-- software-factory:report -->`, so put that marker on the first line. Run `archon forge --help` once to see how; pass the text from a file.
 
-Write every file you make, the report text and the review's payload alike, under `$NODE_SCRATCH_DIR`, never in the checkout: this stage promises to leave the checkout as it found it. Before you write, read the comment that is there now (`archon forge workitem.comments`): it holds the earlier rounds, and you carry them over.
+Write every file you make, the report text and the review's payload alike, under `$NODE_SCRATCH_DIR`, never in the checkout: this stage promises to leave the checkout as it found it. Write each one with your file-write tool, not through the shell: a heredoc or an echo of the report can be ended early or left open by a line or a quote in its body, and the command then waits forever. Before you write, read the comment that is there now (`archon forge workitem.comments`): it holds the earlier rounds, and you carry them over.
 
 A maintainer should find in it, in this order and only when there is something to say:
 
