@@ -23,7 +23,7 @@ The generated bindings then start every stage from that folder. Keep the folder 
 ## Proving a change
 
 - **Every change:** `archon validate workflows --workflow-source <your clone>` reports no errors, and `archon pack bindings` writes its files with no refusal. Every binding in `.pack/pack.yaml` names a workflow that `archon-plugin.json` lists; a stage that is not listed cannot be bound.
-- **A change to a prompt or a stage:** run that stage by hand on a scratch item (`archon workflow run <stage> --item <a scratch key> --workflow-source <your clone>`) and read what it returned. End the scratch item afterwards with `archon workflow end --item <key> -- scratch`.
+- **A change to a prompt or a stage:** run that stage by hand on a scratch item (`archon workflow try --workflow <stage> --source <your clone> --project <project> --item <a scratch key>`) and read what it returned. End the scratch item afterwards with `archon item end --project <project> --item <key> --reason scratch`.
 - **Before anything reaches `main`:** prove it the way a new operator installs. A scratch Archon home, the released binary, `archon plugin add` from GitHub, `archon skill add --pack`, and `archon pack bindings` on a real repository. An install that loads the pack from a folder does not show what a clean install shows: a manifest that missed one stage passed every check on a folder install and failed on the first clean one.
 
 ## How the pack is written
