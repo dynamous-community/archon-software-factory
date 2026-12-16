@@ -40,10 +40,10 @@ const shadow = gate && input('land_gate').trim() !== 'policy';
 const ruling = gate ? parse('ruling') : null;
 const reconciled = ruling?.judge === true && last.resolution?.verdict === 'reconciles';
 const carried = gate && (ruling?.covers === true || reconciled) && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
+const merged = gate ? null : parse('merged');
 // The head this run read, which an ask it leaves shows: a later gate reads a ruling against it.
 // The land stage reads it from the combined-tree check, which merged that head in.
 const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(parse('combined')?.head ?? merged?.head ?? '');
-const merged = gate ? null : parse('merged');
 // Land only: the landing branch is red and this change is not its repair. The stage waits on
 // the branch, and `land-after-branch-green` starts it again the first time its head is green.
 // A day of red makes the wait overdue, which attention lists.
