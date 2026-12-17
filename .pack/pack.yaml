@@ -330,10 +330,9 @@ bindings:
     inputs:
       answers: { item: answers }
   # Waiting. An item that waits holds a `depends_on` link to what it waits on, which the
-  # link stage or a waiting split recorded. When that item ends, the link stage starts
-  # again on every item that depends on it, and decides: it landed, so the item goes on
-  # (to plan, or back to the split when a split waited); it ended without landing, so the
-  # item gets an ask. One binding for each stage an item can end in.
+  # link stage recorded. When that item ends, the link stage starts again on every item
+  # that depends on it, and decides: it landed, so the item goes on to plan; it ended
+  # without landing, so the item gets an ask. One binding for each stage an item can end in.
   link-after-blocker-landed:
     workflow: link
     resource: link
@@ -417,9 +416,9 @@ bindings:
   # nothing starts until they are answered. Split, or split_ask when it also leaves asks:
   # each member that starts now is recorded as part of the item, and the order stage starts
   # on each member this split started that no earlier split did, and from there a member
-  # goes through triage like any other item. Waiting: nothing starts; a wait on another
-  # item is recorded as a `depends_on`, so the link stage starts when that item ends, and
-  # its `split` starts the split again.
+  # goes through triage like any other item; one that depends on another member or item is
+  # held by the link stage until that lands. Waiting: nothing starts; every member waits on
+  # a ruling, a signal or the shared branch.
   # An answer on an ask the split left starts the split again.
   # A triage judgment that does not build leaves an ask (see triage.yaml). Its answer
   # starts what the operator chose.
@@ -509,17 +508,6 @@ bindings:
     inputs:
       members: { result: /start }
       part_of: { item: key }
-  split-after-link:
-    workflow: split
-    resource: split
-    capacity: 3
-    overlap: queue
-    run_ended:
-      workflow: link
-      outcome: split
-    inputs:
-      item: { result: /item }
-      answers: { item: answers }
   split-after-answers:
     workflow: split
     resource: split
