@@ -67,7 +67,7 @@ returns:
 display:
   label: Checks
   short: "Review, tests, product"
-  blurb: "A review, a test check and a product check read the change and approve it or send it back."
+  blurb: "A review, a test check and a product check read the change and approve it or send it back. A later round reads only what changed since the last one."
   outcomes:
     approve: { label: approved, story: The checks approved it }
     ask: { label: asked you, story: The checks asked you }
@@ -79,6 +79,7 @@ display:
       cards:
         - { title: Read the base, text: Reads the commit the change is checked against, icon: git-branch, kind: script, covers: [base] }
         - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
+        - { title: What changed, text: "In a later round, reads which files the change's own lines changed in since the last round's commit, and which checks read them", icon: git-compare, kind: script, covers: [scope] }
     - label: Check
       cards:
         - { title: Code review, text: Reviews the change, icon: search-code, kind: check, covers: [review__review] }
@@ -86,7 +87,7 @@ display:
         - { title: Product check, text: "Runs the software and reads its errors and docs; opens a browser only when the change has a screen", icon: monitor-check, kind: check, covers: [product__product] }
     - label: Verdict
       cards:
-        - { title: Verdict, text: Approves the change or sends it back, icon: gavel, kind: check, covers: [verdict__verdict] }
+        - { title: Verdict, text: Approves the change or sends it back, icon: gavel, kind: check, covers: [reports, verdict__verdict] }
     - label: Round ends
       cards:
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
@@ -125,12 +126,41 @@ nodes:
       onto: $onto.output
       head: ""
 
-  # Each check starts with a fresh context and is told what was returned last round and
-  # what the builder says it did about it. Both arrive as this run's inputs, from the
-  # result of the build run that ended before it.
+  # What this round reads, computed from git and the item's runs: the whole change in the
+  # first round since the item was last planned; in a later round, only the files whose own
+  # lines changed since the commit the previous round reviewed, so a merge of the landing
+  # branch counts as no change. A later round where only tests changed runs only the test
+  # check; one where only documentation changed runs only the product check.
+  - id: scope
+    display: { label: Reads what changed since the last round }
+    depends_on: [onto]
+    runtime: bun
+    mutates_checkout: false
+    script: scope
+    with:
+      onto: $onto.output
+      earlier_rounds: $INPUTS.earlier_rounds
+    output_format:
+      type: object
+      properties:
+        round: { type: integer }
+        mode: { type: string, enum: [full, changed, tests, docs, tests-and-docs] }
+        review: { type: string, enum: [run, skip] }
+        tests: { type: string, enum: [run, skip] }
+        product: { type: string, enum: [run, skip] }
+        reviewed: { type: string, description: 'The commit the previous round reviewed. Empty in a full round.' }
+        files: { type: array, items: { type: string }, description: 'The files whose own lines changed since that commit.' }
+        why: { type: string, description: 'Why a later round is read in full. Empty otherwise.' }
+        text: { type: string, description: 'What the checks are told to read.' }
+      required: [round, mode, review, tests, product, reviewed, files, why, text]
+
+  # Each check starts with a fresh context and is told what was returned last round,
+  # what the builder says it did about it, and what this round reads. The first two arrive
+  # as this run's inputs, from the result of the build run that ended before it.
   - id: review
     include: review
-    depends_on: [base]
+    depends_on: [base, scope]
+    when: "$scope.output.review == 'run'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
@@ -139,10 +169,12 @@ nodes:
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
       description: $INPUTS.description
+      scope: $scope.output.text
 
   - id: tests
     include: tests
-    depends_on: [base]
+    depends_on: [base, scope]
+    when: "$scope.output.tests == 'run'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
@@ -151,19 +183,46 @@ nodes:
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
       description: $INPUTS.description
+      scope: $scope.output.text
 
   - id: product
     include: product
-    depends_on: [base]
+    depends_on: [base, scope]
+    when: "$scope.output.product == 'run'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
       base: $base.output
       product_policy: $INPUTS.product_policy
+      returned_before: $INPUTS.returned_before
+      builder_reply: $INPUTS.builder_reply
+      scope: $scope.output.text
+
+  # The checks' reports as one text for the verdict. A check this round did not run says
+  # so, so the verdict does not read its silence as an approval of what it did not read.
+  - id: reports
+    display: { label: Gathers the reports }
+    depends_on: [scope, review, tests, product]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    mutates_checkout: false
+    with:
+      review: { from: $review.output, if_skipped: "" }
+      tests: { from: $tests.output, if_skipped: "" }
+      product: { from: $product.output, if_skipped: "" }
+      skipped: "Not run this round: since the commit the previous round reviewed, the change's own lines changed only in files this check does not read."
+    script: |
+      import { input } from 'archon:script';
+      const report = (name: string) => input(name).trim() || input('skipped');
+      process.stdout.write([
+        '## From the review (is the change right against the item)', report('review'),
+        '## From the test check (do the tests the change adds or edits earn their place)', report('tests'),
+        '## From the product review (is the change right for the product\'s users)', report('product'),
+      ].join('\n\n'));
 
   - id: verdict
     include: verdict
-    depends_on: [review, tests, product, sizes]
+    depends_on: [reports, sizes]
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
@@ -172,14 +231,7 @@ nodes:
       earlier_rounds: $INPUTS.earlier_rounds
       review_policy: $INPUTS.review_policy
       reports: |
-        ## From the review (is the change right against the item)
-        $review.output
-
-        ## From the test check (do the tests the change adds or edits earn their place)
-        $tests.output
-
-        ## From the product review (is the change right for the product's users)
-        $product.output
+        $reports.output
 
         ## From the builder (what it did about what was returned last round; empty in the first round)
         $INPUTS.builder_reply
@@ -269,10 +321,12 @@ nodes:
   # one comment replaced each round, and this round's findings on their lines.
   - id: report
     include: report
-    depends_on: [end]
+    depends_on: [end, review]
+    # A round that skipped the review still writes its report, without the review's item lines.
+    trigger_rule: none_failed_min_one_success
     with:
       change: $INPUTS.change
       verdict: $verdict.output
-      item_lines: $review.output.item_lines
+      item_lines: { from: $review.output.item_lines, if_skipped: "" }
       builder_reply: $INPUTS.builder_reply
       ending: $end.output
