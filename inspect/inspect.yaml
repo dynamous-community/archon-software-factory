@@ -140,7 +140,9 @@ nodes:
       set -e
       head=$read.output.head; ref=$read.output.head_ref; onto=$read.output.onto
       git fetch -q origin "$onto" "$ref"
-      git checkout -q --detach "$head"
+      # The run ends on its own branch (the engine fails a run left off it): move that branch to
+      # the proposed commit instead of detaching HEAD.
+      git reset -q --hard "$head"
       git merge-base HEAD "origin/$onto"
 
   - id: review

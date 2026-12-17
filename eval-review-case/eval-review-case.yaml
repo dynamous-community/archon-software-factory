@@ -34,7 +34,8 @@ nodes:
       if (Bun.spawnSync(['git', 'cat-file', '-e', `${c.base}^{commit}`]).exitCode !== 0) {
         throw new Error(`case ${c.id}: base ${c.base} is not in this checkout. Run the eval in a clone of ${c.repo}.`);
       }
-      git('checkout', '-q', '--detach', c.base);
+      // Stay on the run's branch, which the engine requires a run to end on.
+      git('reset', '-q', '--hard', c.base);
       git('apply', '--index', `${dir}/${c.patch}`);
       git('-c', 'user.name=eval', '-c', 'user.email=eval@localhost', 'commit', '-q', '--no-verify', '-m', `eval case ${c.id}`);
       // What measured the verdict: the review prompt and the pack's review policy. A change to
