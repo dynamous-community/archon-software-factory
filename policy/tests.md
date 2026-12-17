@@ -9,6 +9,7 @@ You share this machine with the operator and with other work. Stop only a proces
 A project changes any of these in its own test policy.
 
 - **Prove a behaviour once, at the lowest layer that shows it.** A test that already fails for the breakage is the proof; the same behaviour proved again at a second layer is more than the change needs.
+- **An acceptance line needs a proof, not always a test.** The builder's proof of a line holds when breaking the line makes it fail, a type refuses the break, a command it ran shows the line, or the line truly cannot be shown here. A line about documentation or wording, and one a type enforces, needs no new test. A new test is asked for only where a line's proof does not prove it and the line breaks unnoticed.
 - **A break that survives is a finding only when it could happen and would matter.** The break is an edit someone could plausibly make, and the behaviour it loses matters to the item. A surviving mutation alone shows neither.
 - **More than the change needs is returned once.** On the first reading of a change, a test or assertion that is more than the change needs is a finding: name it, name the test that already catches the same breakage when you can, and say to remove or shrink it. In a later round it goes in `noted` and does not return the change again.
 - **Wording is not behaviour.** The wording, order or format of a log line or a message is not asserted. That something must not appear in output, such as a secret, or that an input is refused, is behaviour and is tested.

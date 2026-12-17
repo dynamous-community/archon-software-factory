@@ -1,7 +1,8 @@
 name: tests
 description: |
   Check the tests one change adds or edits: does each earn its place in the
-  suite. Asks for a test only where the item itself names a behaviour that nothing guards. Changes nothing in the change.
+  suite, and whether the builder's proof of each acceptance line proves it. Asks for a test
+  only where a line's proof does not prove it and the line breaks unnoticed. Changes nothing in the change.
 
 model: ['@test-checker', large]
 
@@ -22,6 +23,9 @@ inputs:
   builder_reply:
     default: "Nothing."
     description: What the builder says it did about what was returned.
+  description:
+    default: "None was given: the item is the change's own description."
+    description: The change's description as the builder last gave it, with its `## Proof` section, one proof for each acceptance line of the item.
 
 returns: { node: tests, outcome: outcome }
 
@@ -42,13 +46,13 @@ nodes:
         summary: { type: string, description: 'For a maintainer deciding whether to land it.' }
         findings:
           type: array
-          description: 'With return: each test that does not earn its place. Empty with sound.'
+          description: 'With return: each test that does not earn its place, and each acceptance line its proof does not prove. Empty with sound.'
           items:
             type: object
             additionalProperties: false
             properties:
-              test: { type: string, description: 'The test, by file and name. For something the item asks for that nothing guards: the line of the item.' }
-              fault: { type: string, enum: [cannot_fail, fails_for_other_reasons, guards_nothing_that_matters, already_guarded, item_asks_unguarded] }
+              test: { type: string, description: 'The test, by file and name. For an acceptance line its proof does not prove: the line of the item, quoted.' }
+              fault: { type: string, enum: [cannot_fail, fails_for_other_reasons, guards_nothing_that_matters, already_guarded, line_unproven] }
               evidence: { type: string, description: 'What you ran and what it showed.' }
               do: { type: string, enum: [remove, simplify, repair, add] }
               how: { type: string }

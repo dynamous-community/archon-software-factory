@@ -130,4 +130,5 @@ nodes:
         for_next: { type: string }
         returned: { type: string, description: 'What the builder was given to act on, and the ask when the run ends with one. Empty on a first build.' }
         reply: { type: string, description: 'What the builder says it did about what it was given. Empty on a first build.' }
-      required: [outcome, change, summary, for_next, returned, reply]
+        description: { type: string, description: 'The change''s description as the builder last gave it, with the proof of each acceptance line. The checks read it.' }
+      required: [outcome, change, summary, for_next, returned, reply, description]

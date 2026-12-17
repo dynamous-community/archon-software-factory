@@ -42,6 +42,15 @@ Docs that your change makes untrue are part of the change. Bring them in line in
 
 Then open the change for review as a draft, the way this project proposes changes. When the item came from an issue (its `source`), the description says the change closes it, the way this project's forge closes an issue when the change that resolves it lands. Write its title and description for the maintainers: you know why the change is shaped as it is, where you left the plan and what you are unsure of, and nobody after you will. Where the project has nowhere to propose a change, leave the branch as it is and say so.
 
+The description ends with a section `## Proof`: one entry for each acceptance line of the item, quoting the line, with the one proof that it holds. A proof is one of these:
+
+- the test that fails when the line breaks, as `path:line`;
+- what already enforces it without a new test: a type, the compiler, or an existing test, named the same way;
+- a command you ran and what it showed;
+- `not provable here, because ...`, when nothing this checkout can run shows it, such as a line that needs a live hosted service.
+
+A test is the proof only where the behaviour could break unnoticed without it. A line about documentation or wording is proved by naming where the text now says it; a line a type enforces is proved by naming the type. The checks judge each proof against its line, and ask for a new test only where the proof does not prove it. When you continue a change, bring the section up to date in the change's description, and give the description as it now reads in your result.
+
 Before you end as built, prove it to yourself. Run the tests that read what you changed, wherever they live, and the checks this project runs on a change before it is pushed; its contributor docs and the build policy name them. Then read your whole change once more, from the commit you started on, as a reviewer will: is everything the item asks for there, is anything there that it did not ask for, do the docs still tell the truth. Say in your result what you ran and what it showed. A check you could not run is something you say, not something you skip. The project's own automation runs the whole suite; you do not.
 
 Do not wait for the checks the host runs on the change: push, and end. The factory waits for them and brings you back when one fails or the change no longer merges.
