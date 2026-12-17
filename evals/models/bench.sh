@@ -21,11 +21,20 @@ one() { # <round dir> <worktree> <check> <variant>
     [ -s "$d/returned_before.md" ] && args+=(--input-file "returned_before=$d/returned_before.md")
     [ -s "$d/builder_reply.md" ] && args+=(--input-file "builder_reply=$d/builder_reply.md")
   fi
-  local started=$(date +%s)
+  local started=$(date +%s) id
   # CODEX_BIN, when set, is the Codex binary the replays use in place of the bundled one.
-  (cd "$wt" && ARCHON_HOME=$(home "$v-$check") CODEX_BIN_PATH=${CODEX_BIN:-} archon workflow run "$check" --workflow-source "$PACK" --no-worktree --config "$OUT/cfg-$v.yaml" "${args[@]}" --json) > "$d/$v-$check.log" 2>&1
-  grep -m1 '^{"outcome"' "$d/$v-$check.log" > "$d/$v-$check.json"
-  echo "$(basename "$d") $v $check $(( $(date +%s) - started ))s $(grep -o '"outcome":"[a-z]*"' "$d/$v-$check.json" | head -1) $(grep -o 'Cost: [^ ]*' "$d/$v-$check.log" | tail -1)"
+  # `--json` returns once the start is admitted; `workflow wait` blocks until the run ends.
+  : > "$d/$v-$check.log"
+  id=$(cd "$wt" && export ARCHON_HOME=$(home "$v-$check") CODEX_BIN_PATH=${CODEX_BIN:-}
+    project=$(archon project add --path "$wt" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["id"])') &&
+    archon workflow try --workflow "$check" --source "$PACK" --project "$project" --no-worktree --config "$OUT/cfg-$v.yaml" "${args[@]}" --json |
+    tee -a "$d/$v-$check.log" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("runId") or "")') 2>> "$d/$v-$check.log"
+  [ -n "$id" ] || { echo "$(basename "$d") $v $check: not started, see $d/$v-$check.log"; return 0; }
+  ARCHON_HOME=$(home "$v-$check") archon workflow wait "$id" --json >> "$d/$v-$check.log" 2>&1
+  ARCHON_HOME=$(home "$v-$check") archon workflow result "$id" --project-of "$id" --json 2>> "$d/$v-$check.log" |
+    python3 -c 'import json,sys; r=json.load(sys.stdin); v=(r.get("result") or {}).get("value"); print(json.dumps(v)) if v is not None else None' > "$d/$v-$check.json"
+  local usd=$(ARCHON_HOME=$(home "$v-$check") archon workflow get "$id" --json 2>> "$d/$v-$check.log" | python3 -c 'import json,sys; u=json.load(sys.stdin)["usage"]["totals"]["usd"]; print("" if u is None else "$%.2f" % u)')
+  echo "$(basename "$d") $v $check $(( $(date +%s) - started ))s $(grep -o '"outcome": *"[a-z]*"' "$d/$v-$check.json" | head -1) ${usd:+Cost: $usd}"
 }
 for run in "$@"; do
   # One worktree path for every round: a home registers the project at one path.

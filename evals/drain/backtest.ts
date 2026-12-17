@@ -104,14 +104,19 @@ if (argv.includes('--run')) {
   if (!existsSync(join(home, 'plugins'))) symlinkSync(join(installed, 'plugins'), join(home, 'plugins'));
   copyFileSync(join(installed, 'config.yaml'), join(home, 'config.yaml'));
   const key = `backtest-${date}-${Date.now()}`;
-  archon(['workflow', 'run', 'drain', '--workflow-source', pack, '--no-worktree', '--item', key,
+  // The scratch home knows only the checkout, registered here as the run's project. `--json`
+  // returns once the start is admitted; `workflow wait` blocks until the run ends.
+  const project = json(archon(['project', 'add', '--path', checkout, '--json'], { ARCHON_HOME: home })).project.id;
+  const started = json(archon(['workflow', 'try', '--workflow', 'drain', '--source', pack, '--project', project, '--no-worktree', '--item', key,
     '--input', 'drain=shadow', '--input', `as_of=${date}`, '--input', `drain_size=${size}`, '--input', `judge_limit=${judge}`,
     '--input-file', `candidates=${join(out, 'candidates.json')}`,
-    ...(config ? ['--config', resolve(config)] : []), '--json'], { ARCHON_HOME: home });
-  const runs = json(archon(['workflow', 'runs', '--item', key, '--json'], { ARCHON_HOME: home })).runs;
-  const id = runs.at(-1).id;
+    ...(config ? ['--config', resolve(config)] : []), '--json'], { ARCHON_HOME: home }));
+  const id = String(started.runId ?? '');
+  if (!id) throw new Error(`The drain was not started: ${JSON.stringify(started).slice(0, 2000)}`);
+  archon(['workflow', 'wait', id, '--json'], { ARCHON_HOME: home });
   const got = json(archon(['workflow', 'get', id, '--json'], { ARCHON_HOME: home }));
-  writeFileSync(resultFile, JSON.stringify({ run: id, usd: runs.at(-1).spend?.usd ?? null, value: got.terminal_record?.returns?.value ?? null }, null, 1));
+  if (got.status !== 'completed') throw new Error(`The drain run ${id} ended ${got.status}; its log is under ${join(home, 'logs')}.`);
+  writeFileSync(resultFile, JSON.stringify({ run: id, usd: got.usage?.totals?.usd ?? null, value: got.terminal_record?.returns?.value ?? null }, null, 1));
 }
 if (!existsSync(resultFile)) process.exit(0);
 

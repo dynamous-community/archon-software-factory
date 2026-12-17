@@ -17,6 +17,8 @@ A set's `results/` folder holds its past runs: when, on which models and pack co
 | `rounds/` | What the judging agents cost per round on an install, and how often their output was refused | `bun evals/rounds/rounds.ts <archon.db> <from>`; see its README |
 | `overrules/` | Every time an operator did something other than what a stage returned | Not run; read, and added to |
 
+The scripts start their runs with `archon workflow try --source <this pack>`, each in a scratch Archon home that takes the install's `config.yaml`. A default assistant set only for your user (`archon ai default --scope user`) is not in that file, and a start with no provider for a node is refused, so give a run config (`--config`) that names one, such as `assistant: claude`, or a provider for every role.
+
 `build/` and `landgate/` hold policies written for measurements, and `graph/` a one-off script; they have no cases of their own.
 
 ## Running the review eval
@@ -29,9 +31,12 @@ It must not reach a real repository. Run it in a scratch clone whose `origin` is
 git clone --bare https://github.com/Wirasm/jelly.git /tmp/eval/jelly.git
 git clone /tmp/eval/jelly.git /tmp/eval/jelly
 cd /tmp/eval/jelly
-archon workflow run eval-review --workflow-source <this pack> --no-worktree \
+archon project add --path .
+archon workflow try --workflow eval-review --source <this pack> --project jelly --no-worktree \
   --input cases="58-A 46-C"
 ```
+
+`project add` registers the clone once, under its folder's name; `workflow try` follows the run to its end.
 
 For the Archon cases, clone `coleam00/Archon` the same way and add `--input set=archon`.
 
