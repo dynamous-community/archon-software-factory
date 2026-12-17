@@ -12,12 +12,12 @@ Read both with `archon workflow runs --item <key>`.
 | order `ready` | Triage starts. `refused`: nothing; the result's `why` says what the order lacked. |
 | order `work_order` | Each member listed in the order is ordered as its own item, part of this one. |
 | triage `build`, `narrow` | The link stage starts. |
-| link `place` | Plan starts; it never leaves asks (an item placed with a decision open ends `waiting`). `split`: the split starts again, on an item whose split waited on another item. |
+| link `place` | Plan starts; it never leaves asks (an item placed with a decision open ends `waiting`). |
 | link `waiting` | Nothing until what it waits on ends; then the link stage runs again by itself. See below. An open ask means what it waits on will not land. |
 | link `fold` | An ask is open: it overlaps another item. `dropped`: the item ended, and a comment on its issue says why. `none`: nothing changed. |
 | triage `split` | The split starts. |
 | triage, any other judgment | An ask is open, with the judgment, its reason and, for `shape`, the open questions. `build` starts the link stage, `split` the split stage, `drop` and `reshape` the close step; an answer in the person's own words starts triage again with it. |
-| split `whole` / `whole_ask` / `split` / `waiting` | The link stage, then plan / nothing until its asks are answered / each member that starts now is ordered as its own item / nothing until what it waits on ends or its asks are answered. |
+| split `whole` / `whole_ask` / `split` / `waiting` | The link stage, then plan / nothing until its asks are answered / each member that starts now is ordered as its own item / nothing until its asks are answered, or until it is started again once a signal it waits on has happened. |
 | plan `planned` | Build starts; it never leaves asks. `ask`: an ask is open. `stop`: nothing; the result says why. `dropped`: the item ended on an operator's answer, and a comment on its issue says why. |
 | stage-build `built` / `built_for_host` / `built_for_land` | The checks / the host round / the catch-up stage. `replan`: plan starts with what the builder said (once on an item; after that it asks). `ask`: an ask is open. |
 | stage-check `approve` / `return` | The host round / the builder. `narrowed`: the rounds were used up and the stage sent the change back once more by itself for fixes it named; the builder, then the checks. `replan`: plan starts with what the checks said (once on an item; after that it asks). `ask`: an ask is open. |
@@ -100,11 +100,10 @@ archon workflow run --workflow dynamous-community/archon-software-factory:split 
 
 `whole` starts the link stage and then plan on the item; `whole_ask` waits for its asks to be answered. `split` orders each member that starts now as
 `<item key>-<member id>`, part of the item, exactly like a member of a work order; one that
-depends on another member waits as above and goes on by itself. Members that wait on a
+depends on another member, or on another item, waits as above and goes on by itself,
+whether or not other members started at once. Members that wait on a
 ruling or a signal stay in the run's result. Nothing watches a signal: when it has happened,
-run the split again, or answer the ask if it left one. A split that started nothing and
-waits on another item holds a `depends_on` to it, like a waiting link, and runs again by
-itself when that item ends.
+run the split again, or answer the ask if it left one.
 
 With the setting `member_issues` on (not set: on when the project has a tracker), each
 member that starts now is also filed as an issue, linked to the issue the item came from,

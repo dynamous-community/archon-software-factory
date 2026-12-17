@@ -4,9 +4,7 @@ description: |
   the project's other work. It runs after triage, and again on a waiting item when
   something it depends on ends, and when an ask it left is answered. The agent checks
   the state of what the item would wait on, records the links itself, and ends `place`
-  (plan starts), `waiting` (it names what the item waits on), `fold` or `dropped`. On an
-  item whose split waits on another item, it ends `split` where it would place it: the
-  split runs again.
+  (plan starts), `waiting` (it names what the item waits on), `fold` or `dropped`.
   Reads the project, changes nothing in it.
 
 model: ['@link', medium]
@@ -21,9 +19,6 @@ inputs:
   earlier:
     result_of: link
     description: What the last link run on this item returned. Null on the first.
-  split:
-    result_of: split
-    description: What the last split on this item returned. Null when it was never split.
   ended:
     default: ""
     description: The key of an item this one depends on that just ended, landed or not. Set by the bindings that start this stage on a waiting item.
@@ -54,7 +49,7 @@ returns:
       cost: Nothing is built for it until then, and nothing lands what it waits on by itself.
     - id: start-anyway
       label: started anyway
-      does: The item stops waiting and is planned now, on the code as it is, or split now when a split was what waited.
+      does: The item stops waiting and is planned now, on the code as it is.
       cost: It is built without what it was said to depend on, or beside the item it overlaps.
     - id: drop
       label: dropped by you
@@ -70,7 +65,6 @@ display:
     fold: { label: Folded into another item, story: Link folded it into another item }
     none: { label: nothing to change, story: "Link found it was not waiting, and changed nothing" }
     place: { label: placed, story: Link found what it relates to and sent it on to planning }
-    split: { label: back to the split, story: "What the split waited on is settled, so Link sent it back to the split" }
     waiting: { label: waiting on what it needs, story: Link is holding it until what it depends on has landed }
   phases:
     - label: Read the order
@@ -81,7 +75,7 @@ display:
         - { title: Link, text: "Links the item to related items, and decides whether it can be built now or waits", icon: link, kind: agent, covers: [link] }
     - label: Hand on
       cards:
-        - { title: Hand on, text: "Hands the item to planning or back to the split, or leaves it waiting", icon: send, kind: script, covers: [end] }
+        - { title: Hand on, text: "Hands the item to planning, or leaves it waiting", icon: send, kind: script, covers: [end] }
     - label: Say why
       cards:
         - { title: Say why, text: "When you dropped the item, says on its issue what was decided and why", icon: message-square, kind: agent, covers: [say__explain] }
@@ -153,18 +147,13 @@ nodes:
     with:
       given: $given.output
       last: $link.output
-      split: $INPUTS.split
     script: |
       import { emit, input } from 'archon:script';
       const given = JSON.parse(input('given'));
       const last = JSON.parse(input('last'));
       // `place` starts plan, and an answer starts this stage again, which would place the
       // item a second time. So an item placed with a decision still open waits for it.
-      const placed = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
-      // An item whose last split ended `waiting` waits for that split, not for plan: the
-      // split recorded the `depends_on` this stage runs on. Placed, it goes back to the split.
-      const split = JSON.parse(input('split') || 'null');
-      const outcome = placed === 'place' && split?.outcome === 'waiting' ? 'split' : placed;
+      const outcome = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
       emit({
         ...last,
         outcome,
@@ -177,7 +166,7 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [place, split, waiting, fold, dropped, none] }
+        outcome: { type: string, enum: [place, waiting, fold, dropped, none] }
         summary: { type: string, description: 'For whoever plans or orders the work next.' }
         item: { type: string, description: 'The work item as text.' }
         links: { type: array, description: 'Every relation the stage found, and whether it is recorded.' }
