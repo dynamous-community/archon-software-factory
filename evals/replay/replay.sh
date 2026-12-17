@@ -1,7 +1,7 @@
 #!/bin/bash
 # Replay one recorded check round with a pack's review and verdict (the eval-round workflow).
 #
-#   replay.sh <archon.db> <stage-check run id> <project checkout> <pack dir> <out dir> [archon workflow run flags]
+#   replay.sh <archon.db> <stage-check run id> <project checkout> <pack dir> <out dir> [archon workflow try flags]
 #
 # It reads the database read-only. The round runs in a scratch clone under the out dir that
 # holds only the round's commit and the branch it was built on, with an origin of its own, and
@@ -27,13 +27,16 @@ export ARCHON_HOME=$OUT/home; mkdir -p "$ARCHON_HOME"
 args=(--input "base=$BASE"); [ -z "$POLICY" ] || args+=(--input "review_policy=$POLICY")
 for f in item answers plan returned_before builder_reply earlier_rounds sizes; do [ ! -s "$OUT/$f.md" ] || args+=(--input-file "$f=$OUT/$f.md"); done
 for f in review tests product; do args+=(--input-file "recorded_$f=$OUT/live-$f.json"); done
-run() { archon workflow run eval-round --workflow-source "$PACK" "${args[@]}" "$@" </dev/null 2> "$OUT/run.log"; }
-case " $* " in
-  *" --dry-run "*) run "$@" --json > "$OUT/result.json" || { tail -5 "$OUT/run.log" "$OUT/result.json"; exit 1; } ;;
-  *)
-    run --no-worktree "$@" > "$OUT/run.out" || { tail -5 "$OUT/run.log" "$OUT/run.out"; exit 1; }
-    # The scratch home holds this one run.
-    ID=$(archon workflow runs --all --json | python3 -I -c 'import json,sys; [run] = json.load(sys.stdin)["runs"]; print(run["id"])')
-    archon workflow result "$ID" --project-of "$ID" --json | python3 -I -c 'import json,sys; json.dump(json.load(sys.stdin)["result"]["value"], sys.stdout, indent=1)' > "$OUT/result.json" ;;
-esac
+# The scratch home knows only the clone, registered here as the run's project.
+PROJECT_ID=$(archon project add --path "$OUT/repo" --json 2>> "$OUT/run.log" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["project"]["id"])')
+# `--json` returns once the start is admitted; `workflow wait` then blocks until the run ends.
+archon workflow try --workflow eval-round --source "$PACK" --project "$PROJECT_ID" --no-worktree "${args[@]}" "$@" --json </dev/null > "$OUT/run.out" 2>> "$OUT/run.log" || { tail -5 "$OUT/run.log" "$OUT/run.out"; exit 1; }
+ID=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["runId"] or "")' "$OUT/run.out")
+[ -n "$ID" ] || { echo "the start was not admitted"; cat "$OUT/run.out"; exit 1; }
+archon workflow wait "$ID" --json </dev/null >> "$OUT/run.out" 2>> "$OUT/run.log"
+archon workflow result "$ID" --project-of "$ID" --json | python3 -I -c '
+import json,sys
+r = json.load(sys.stdin)
+if r["status"] != "completed": sys.exit("run %s ended %s; its log is in %s/home/logs" % (r["id"], r["status"], sys.argv[1]))
+json.dump(r["result"]["value"], sys.stdout, indent=1)' "$OUT" > "$OUT/result.json"
 echo "$OUT/result.json"
