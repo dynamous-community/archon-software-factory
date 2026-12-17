@@ -74,7 +74,7 @@ Build writes the change in its own checkout and opens a draft pull request. What
 
 ## Checks
 
-Three checks read every change. The verdict approves it, sends it back to the same builder with what they found, or sends it back to Plan when it needs a different approach. After three rounds it asks you, unless one more narrowed round of small fixes it can name settles it; it takes that round once by itself.
+Three checks read every change; a later round reads only what changed since the last, and a round that changed only tests or only docs runs only the check that reads them. The verdict approves it, sends it back to the same builder with what they found, or sends it back to Plan when it needs a different approach. After three rounds it asks you, unless one more narrowed round of small fixes it can name settles it; it takes that round once by itself.
 
 - **Review.** Reads the code.
 - **Tests.** Judges the tests the change adds.

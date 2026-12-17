@@ -17,6 +17,15 @@ inputs:
   product_policy:
     default: ""
     description: The pack setting of the same name, declared here so a workflow that includes this stage can pass it through.
+  returned_before:
+    default: "Nothing. This is the first time this change is checked."
+    description: What the checks returned the last time this change was checked.
+  builder_reply:
+    default: "Nothing."
+    description: What the builder says it did about what was returned.
+  scope:
+    default: "Read the whole change. When the factory's report from an earlier round names the commit it checked, read what changed since that commit first, and the rest only where that changes what it means."
+    description: What this round reads, from the check stage's `scope` step. A later round reads only what changed since the commit the previous round reviewed.
 
 returns: { node: product, outcome: outcome }
 

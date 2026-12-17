@@ -23,6 +23,9 @@ inputs:
   builder_reply:
     default: "Nothing."
     description: What the builder says it did about what was returned.
+  scope:
+    default: "Read the whole change. When the factory's report from an earlier round names the commit it checked, read what changed since that commit first, and the rest only where that changes what it means."
+    description: What this round reads, from the check stage's `scope` step. A later round reads only what changed since the commit the previous round reviewed.
   description:
     default: "None was given: the item is the change's own description."
     description: The change's description as the builder last gave it, with its `## Proof` section, one proof for each acceptance line of the item.

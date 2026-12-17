@@ -14,6 +14,20 @@ A decision is part of the item. Where the item's text and a decision differ, the
 
 The change is the commit checked out in front of you, against the commit it was built on: $INPUTS.base
 
+This change may have been checked before. What was returned then:
+
+$INPUTS.returned_before
+
+What the builder says it did about that:
+
+$INPUTS.builder_reply
+
+What this round reads:
+
+$INPUTS.scope
+
+When something was returned before, find out whether each thing returned that a user meets is fixed. What an earlier round passed and this round's changes did not touch is a note, not a finding: say that it was missed.
+
 The product policy says what this project is for, who uses it and how it wants to feel to them. Read the pack's default at `$PACK_DIR/policy/product.md`. Then read the project's own at `$INPUTS.product_policy`, when one is named there, and the product and design documents it points to. Where they differ, the project's wins.
 
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
