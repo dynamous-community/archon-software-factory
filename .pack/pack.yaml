@@ -1075,7 +1075,7 @@ bindings:
   # not count the members: the stage reads the work order's state from its item, does
   # nothing while a member is open, and reports once when none is. It observes the item,
   # so a run that finds a member open shows nowhere. A member ended by hand
-  # (`archon workflow end`) starts nothing: start the stage on the order's item then.
+  # (`archon item end`) starts nothing: start the stage on the order's item then.
   order-done-after-member-landed:
     workflow: order-done
     resource: order-done

@@ -465,7 +465,7 @@ archon pack bindings dynamous-community.archon-software-factory --repo github.co
 
 The apply replaces each registered file that now carries the config. Then run `archon trigger check`.
 
-An item keeps the config its most recent run started with, so editing the file changes new items and not items in flight. To change one item, start a run on it by hand with the new file: `archon workflow run <workflow> --item <key> --config <file>`. Later starts on the item carry that config.
+An item keeps the config its most recent run started with, so editing the file changes new items and not items in flight. To change one item, start a run on it by hand with the new file: `archon workflow run --workflow <workflow> --project <project> --item <key> --config <file>`. Later starts on the item carry that config.
 
 </details>
 
@@ -727,7 +727,7 @@ One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of
 `inspect` reads a pull request's own description as the item, runs the review and the test check on the proposed commit, and posts the same kind of report with findings on their lines. It changes nothing in the pull request. A pull request that is merged or closed when the run starts is not reviewed: the run ends with no verdict and no report, and its `read` step says why. It asks the forge for the pull request's head (`pr.head`), which the GitHub forge plugin has from the release after v0.18.0; with an older plugin the run fails and says to update it. Run it from the project's checkout:
 
 ```bash
-archon workflow run dynamous-community/archon-software-factory:inspect --input change=https://github.com/<owner>/<name>/pull/45
+archon workflow run --workflow dynamous-community/archon-software-factory:inspect --project <project> --input change=https://github.com/<owner>/<name>/pull/45
 ```
 
 </details>
@@ -790,7 +790,7 @@ The issue the split item came from stays open while its members work. When the l
 To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says. A split that keeps the item whole hands it to the link stage, which reads the item's order, so order the item first (`archon trigger fire ... --input key=<key>`); on an item never ordered, link stops and says so.
 
 ```bash
-archon workflow run dynamous-community/archon-software-factory:split --item <key> --input-file item=<a file with the item's text>
+archon workflow run --workflow dynamous-community/archon-software-factory:split --project <project> --item <key> --input-file item=<a file with the item's text>
 ```
 
 </details>
@@ -847,7 +847,7 @@ After `proposed`, the change goes the way of any ready change. The land gate ask
 Things to know:
 
 - **The order is reported once.** A member ordered into it afterwards is built and landed like any other, and no second report is written.
-- **A member ended by hand starts nothing.** `archon workflow end` on a member is no run, so no binding fires. When it was the last open member, start the stage on the order's item: `archon workflow run dynamous-community/archon-software-factory:order-done --item <order key>`.
+- **A member ended by hand starts nothing.** `archon item end` on a member is no run, so no binding fires. When it was the last open member, start the stage on the order's item: `archon workflow run --workflow dynamous-community/archon-software-factory:order-done --project <project> --item <order key>`.
 - **A shared branch is always proposed.** The stage cannot tell a branch meant to land once from one meant to stay apart, such as a release branch. The land gate asks before anything merges; answer `drop` when the branch should stay.
 - **The stage finds the base branch itself,** from the project's guidance and where its recent changes merged. Its own checkout is cut from the shared branch, and the engine hands it no other. The land gate's ask names the branch the change targets: read it.
 - **No host round reads the proposed change.** The land gate reads the project's checks at its head; checks that have not finished are an ask, not a wait.
@@ -906,7 +906,7 @@ Each check run leaves the report on the pull request, and the host stage closes 
 To start a build by hand on an item:
 
 ```bash
-archon workflow run dynamous-community/archon-software-factory:stage-build --item <key> --input-file item=<a file with the item's text>
+archon workflow run --workflow dynamous-community/archon-software-factory:stage-build --project <project> --item <key> --input-file item=<a file with the item's text>
 ```
 
 </details>
