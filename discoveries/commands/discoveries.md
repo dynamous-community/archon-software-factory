@@ -29,7 +29,7 @@ You are in a checkout of the project. Change nothing in it.
 Decide, for each thing worth deciding:
 
 - **file**: it becomes a work item. Write it as an item: the outcome wanted, the problem, why it matters, what must hold, how it is accepted. Each claim in it is something you ran or read in this run, with where: the file and line, or the command and what it printed. Mark anything else as a guess, or leave it out. A claim about how the code behaves today that you did not check costs the builder a round.
-- **fold**: an open item already covers it. Name the item and what this adds.
+- **fold**: an open item already covers it. Name the item and what this adds. When the project has a tracker, write what it adds as a comment on that item instead of filing a new one (below). Fold whenever an open item covers the same fault or outcome, even worded differently or as part of a larger item: a second item for the same thing costs more than a comment.
 - **hold**: it may matter, and not yet. Say what would change that.
 - **drop**: it is not worth the project's attention. Say why in a line.
 
@@ -37,4 +37,6 @@ Rank what you file, most valuable first.
 
 When the project has a tracker, write what you file there: `archon forge resolve` on the checkout's remote says whether it has one, and `archon forge workitem.create` creates an item. File what a maintainer would want on the list today: something that costs the project when nobody acts on it. How many that is, is your judgment of these entries and not a number to reach or to stay under. A run that files nothing is right when nothing is worth it, and one that files six is right when six are. An item costs a maintainer's attention and usually a build, so what only might matter is a hold, with what would change that. Give each a `key`: a short name in kebab-case for the thing itself, the place and the fault, that anyone seeing the same thing again would give it. The first line of the item's body is the marker `<!-- software-factory:discovery <key> -->`, so a run that files the same thing again gets the item that exists and does not create a second. Say where each was filed.
 
-When the project has no tracker, or an item could not be created, write nothing there, leave where it was filed empty, and say so in your summary: an operator files it.
+For each fold, comment on the item it folds into with `archon forge workitem.comment.upsert`, using the marker `software-factory:discovery <key>` with a `key` named as for a filed item, so the same thing noticed again updates that comment and does not add another. The comment says what was noticed and where, the evidence you checked, and what it adds to the item; a fold that adds nothing new gets no comment. Say where each comment was written.
+
+When the project has no tracker, or an item could not be created or a comment written, write nothing there, leave where it was filed empty, and say so in your summary: an operator files it.

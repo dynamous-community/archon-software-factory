@@ -2,7 +2,8 @@ name: discoveries
 description: |
   Drain what agents noticed outside their scope: read the whole list, verify
   what is worth filing against the code, and decide what becomes a work item.
-  It creates those items in the project's tracker, when there is one, and changes
+  It creates those items in the project's tracker, when there is one, comments on
+  the open item instead when one already covers what was noticed, and changes
   nothing else.
 
 model: ['@manager', large]
@@ -81,7 +82,9 @@ nodes:
               into: { type: string }
               what: { type: string }
               adds: { type: string }
-            required: [into, what, adds]
+              key: { type: string, description: 'The short kebab-case name in the comment marker.' }
+              commented_at: { type: string, description: 'Where the comment was written on the item it folds into. Empty when it adds nothing new or nothing was written.' }
+            required: [into, what, adds, key, commented_at]
         held:
           type: array
           items:
