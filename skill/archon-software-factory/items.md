@@ -46,7 +46,7 @@ change proposed; that plans and builds it a second time.
   (`held`, naming the `holds`): lift that hold first (`archon hold list` shows them).
   When a resume is refused because its checkout is gone, or it was cancelled, start it again from
   its own record instead: `archon workflow restart --run <run-id>`.
-  Never start a stage by hand with `archon workflow run <stage> --item <key>` and nothing
+  Never start a stage by hand with `archon workflow run --workflow <stage> --project <project> --item <key>` and nothing
   else: that run has none of the inputs the binding passes. Then read the item again and
   confirm the run is running.
 - **Its last stage was cancelled or abandoned** (`cancelled: true`). Nothing decided the item
@@ -68,7 +68,7 @@ change proposed; that plans and builds it a second time.
   its builder twice without an operator; the third time the stage asks. Answer the ask.
   The count starts over when the item is planned again.
 - **It ended where nothing starts** (a plan `stop`). Report it with the stage's reason. When
-  the person says it is over, end it: `archon workflow end --item <key> --as <you> -- <reason>`.
+  the person says it is over, end it: `archon item end --project <project> --item <key> --reason <reason> --as <you>`.
   An ended item leaves attention, and a new order opens it again.
 
 ## An item that waits
@@ -95,7 +95,7 @@ Triage starts the split by itself when it judges `split`. To split an epic or a 
 directly, put its text in a file and run:
 
 ```bash
-archon workflow run dynamous-community/archon-software-factory:split --item <key> --input-file item=<file>
+archon workflow run --workflow dynamous-community/archon-software-factory:split --project <project> --item <key> --input-file item=<file>
 ```
 
 `whole` starts the link stage and then plan on the item; `whole_ask` waits for its asks to be answered. `split` orders each member that starts now as
