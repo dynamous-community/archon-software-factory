@@ -23,6 +23,9 @@ inputs:
   builder_reply:
     default: ""
     description: What the builder says it did about what was returned. Empty in the first round.
+  description:
+    default: ""
+    description: The change's description as the builder last gave it, with its proof of each acceptance line.
   earlier_rounds:
     history_of: stage-check
     reset_on: plan
@@ -135,6 +138,7 @@ nodes:
       review_policy: $INPUTS.review_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
+      description: $INPUTS.description
 
   - id: tests
     include: tests
@@ -146,6 +150,7 @@ nodes:
       test_policy: $INPUTS.test_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
+      description: $INPUTS.description
 
   - id: product
     include: product

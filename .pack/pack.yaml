@@ -622,6 +622,7 @@ bindings:
       change: { result: /change }
       returned_before: { result: /returned }
       builder_reply: { result: /reply }
+      description: { result: /description }
   # A check that returns the change starts the builder with what it returned, twice on an
   # item since it was last planned: the engine counts the starts and refuses a third. The
   # check stage reads that count, and a round that would return the change with none left

@@ -145,8 +145,9 @@ emit({
   for_next: String(last.for_next ?? ''),
   returned: [returned, narrowing, asked].filter(Boolean).join('\n\n'),
   ...(stage === 'stage-build'
-    // What the builder says it did about what it was given; nothing on a first build.
-    ? { reply: returned ? input('last') : '' }
+    // What the builder says it did about what it was given, nothing on a first build,
+    // and the change's description as it now reads, with the proof of each acceptance line.
+    ? { reply: returned ? input('last') : '', description: String(last.description ?? '') }
     : { noticed: last.noticed ?? parse('checked')?.noticed ?? [], round }),
   // What the host reading declined, for the discoveries drain after a landing.
   ...(stage === 'stage-host' ? { declined: last.declined ?? [] } : {}),

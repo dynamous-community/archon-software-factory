@@ -22,6 +22,9 @@ inputs:
   builder_reply:
     default: "Nothing."
     description: What the builder says it did about what was returned.
+  description:
+    default: "None was given: the item is the change's own description."
+    description: The change's description as the builder last gave it, with its `## Proof` section, one proof for each acceptance line of the item.
 
 returns: { node: review, outcome: outcome }
 
@@ -50,7 +53,7 @@ nodes:
             properties:
               line: { type: string, description: 'What the item asks for, in its words.' }
               verdict: { type: string, enum: [met, not_met, not_checked] }
-              how: { type: string, description: 'How you know, or why it was not checked.' }
+              how: { type: string, description: 'How you know: the builder''s proof and whether it proves the line, or what you ran or read in its place. Or why it was not checked.' }
               evidence: { type: string, enum: [ran, read, none] }
             required: [line, verdict, how, evidence]
         findings:

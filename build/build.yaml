@@ -48,7 +48,7 @@ nodes:
         commit: { type: string, description: 'The commit that holds the change. Empty when there is none.' }
         proposed: { type: string, description: 'The address of the proposed change, whether you opened it now or continued one opened earlier. Empty only when the project has nowhere to propose a change.' }
         title: { type: string, description: 'The title you proposed it with.' }
-        description: { type: string, description: 'The description you proposed it with, as text.' }
+        description: { type: string, description: 'The description the change now has, as text, with its `## Proof` section. The checks read the proofs from here.' }
         stop: { type: string, description: 'With replan: why it could not be built, and what you recommend. Empty otherwise.' }
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the maintainer who reads this change, and the engineer who continues it if it comes back needs from you that has no field here. Write it to them.' }

@@ -28,6 +28,12 @@ When something was returned before, the builder's account of the fix is a claim.
 
 Judge the change against the item: what it is for, what must hold, and how it is accepted. For each of those, say whether the change meets it and how you know.
 
+The builder names one proof for each acceptance line, in the change's description:
+
+$INPUTS.description
+
+For each acceptance line, judge whether its proof proves it: a named test fails when the line breaks, a named type or existing test refuses the break, a command's output shows the line holding, or the reason a line is not provable here is true. Where a proof does not prove its line, or a line has none, establish yourself whether the line is met, by running or reading. A line about documentation or wording, or one a type enforces, needs no new test; ask for one only where the behaviour could regress unnoticed. The test check judges the tests themselves.
+
 A change is usually right in the lines it touches. Where it goes wrong is in what those lines now disagree with: another member of the same set, another way in to the same thing, the reader of what it writes. Leave the diff and check those. A finding names both sides.
 
 Before you decide, answer from the code and not from the change's own description: which callers and other ways in reach what this change adds or alters? When nothing was returned before, answer one more: what is the nearest case the item did not name, the next input, state or order of events past the ones it lists? Look there, and say in your result what you found.
