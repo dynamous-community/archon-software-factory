@@ -30,7 +30,7 @@ Decide, for each thing worth deciding:
 
 - **file**: it becomes a work item. Write it as an item: the outcome wanted, the problem, why it matters, what must hold, how it is accepted. Each claim in it is something you ran or read in this run, with where: the file and line, or the command and what it printed. Mark anything else as a guess, or leave it out. A claim about how the code behaves today that you did not check costs the builder a round.
 - **fold**: an open item already covers it. Name the item and what this adds. When the project has a tracker, write what it adds as a comment on that item instead of filing a new one (below). Fold whenever an open item covers the same fault or outcome, even worded differently or as part of a larger item: a second item for the same thing costs more than a comment.
-- **hold**: it may matter, and not yet. Say what would change that.
+- **hold**: it may matter, and not yet, or it is minor and the discoveries policy does not file minor findings. Say what would change that.
 - **drop**: it is not worth the project's attention. Say why in a line.
 
 Rank what you file, most valuable first.
