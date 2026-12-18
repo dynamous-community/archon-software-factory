@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.19.0%2B-blue" alt="Archon 0.19.0+" /></a>
+  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.20.1%2B-blue" alt="Archon 0.20.1+" /></a>
   <a href="https://archon.diy/docs/"><img src="https://img.shields.io/badge/docs-archon.diy-blue" alt="Docs" /></a>
 </p>
 
@@ -61,7 +61,7 @@ The agent reads this README and walks you through [Guided setup](#guided-setup).
 
 For a person setting it up by hand. (Setting it up with your coding agent is the easiest: follow [the instructions above](#set-it-up-with-your-coding-agent).) An agent follows [Guided setup](#guided-setup) instead.
 
-You need [Archon](https://github.com/coleam00/Archon) 0.19.0 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
+You need [Archon](https://github.com/coleam00/Archon) 0.20.1 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
 1. **Install the pack and the forge plugin:**
 
@@ -128,7 +128,7 @@ On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on
 archon --version
 ```
 
-- **It prints a version.** It must be 0.19.0 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
+- **It prints a version.** It must be 0.20.1 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
 - **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/).
 
 Then check that Archon can run an agent:
