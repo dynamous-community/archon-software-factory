@@ -27,7 +27,7 @@ inputs:
     description: What the last plan run on this item returned. Null on the first.
   sent_back:
     default: "Nothing."
-    description: What the build, check or host run that sent this item back to planning ended with, as its result, when it did so by itself or an operator answered `replan` on its ask.
+    description: What the build, check or host run that sent this item back to planning ended with, as its result, when it did so by itself or an operator answered `replan` on its ask; or the work-left check's result, when a change of the item landed and its issue still holds work for it.
 
 # The engine defines the `asks` property, adds it to the plan node's output and opens what a
 # completed run leaves there on the item. So the node below does not declare it.

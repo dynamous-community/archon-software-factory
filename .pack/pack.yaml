@@ -1048,6 +1048,48 @@ bindings:
     inputs:
       item: { input: item }
       change: { result: /change }
+  # After the merge, the work-left check reads whether the issue the item was ordered from is
+  # still open (remaining.yaml): a change that only refers to its issue leaves it open, and
+  # the item is not done while the issue holds work for it. `next` starts planning again on
+  # the item with the next change the plan or a ruling named; `ask` leaves an ask naming the
+  # open issue and what remains, and `continue` on it starts planning with the answer.
+  remaining-after-land:
+    workflow: remaining
+    resource: remaining
+    capacity: 3
+    overlap: queue
+    run_ended:
+      workflow: land
+      outcome: landed
+    inputs:
+      item: { input: item }
+      change: { result: /change }
+      answers: { item: answers }
+  plan-after-remaining:
+    workflow: plan
+    resource: plan
+    capacity: 3
+    overlap: queue
+    run_ended:
+      workflow: remaining
+      outcome: next
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      sent_back: { result: "" }
+  plan-after-remaining-answers:
+    workflow: plan
+    resource: plan
+    capacity: 3
+    overlap: queue
+    asks_settled:
+      workflow: remaining
+      settled: answered
+      option: continue
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      sent_back: { result: "" }
   discoveries-after-land:
     workflow: discoveries
     resource: discoveries

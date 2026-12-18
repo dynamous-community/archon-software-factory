@@ -18,7 +18,7 @@ argument-hint: "[item key | ask ref | intent]"
 
 The pack `dynamous-community/archon-software-factory` turns a **work order** into an **item** and moves
 it through **stages**: order, triage, split (when needed), link, plan, build, check, host round,
-land gate, land, landed check, discoveries drain. Each stage is one Archon run on the item.
+land gate, land, landed check, work-left check, discoveries drain. Each stage is one Archon run on the item.
 **Bindings** start the next stage when one ends. A stage that needs a decision ends and
 leaves an **ask**; the answer starts what follows. To **land** is to merge the change into
 its landing branch.

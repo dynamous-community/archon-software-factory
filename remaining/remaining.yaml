@@ -1,0 +1,127 @@
+name: remaining
+description: |
+  After a change of ours merged: is the item's work done, or does the issue it was ordered
+  from still hold work for it? A change can land as one of several the item needs, saying it
+  only refers to the issue, which then stays open. A script reads the issue from the forge.
+  Closed, or no issue, or the item is a work order or a member of one (order-done reports
+  those): the item is done, as before. Still open: an agent reads the issue, the landed
+  change, the item's plan and its answers and rulings, and judges whether the work is done,
+  whether a next change is named, or whether something remains that nobody planned. A next
+  change starts planning again on the item; work that remains with no next change named
+  leaves an ask that names the open issue and what remains.
+
+model: ['@judge', medium]
+
+inputs:
+  ordered:
+    result_of: order
+    description: What the item's last order returned. Its `issue` is the issue the item was ordered from, null when it was ordered from none.
+  plan:
+    result_of: plan
+    description: What the item's last plan returned. Null when it was never planned.
+  item:
+    description: The work item as text.
+  change:
+    description: Where the change that landed was proposed.
+  answers:
+    default: "None."
+    description: The answers and rulings recorded on the item.
+
+# `observes: true`: the land stage's merge leaves the item where it was, and this check
+# only reads past it. `done`, `closed`, `none` and `order` are only recorded. `next` starts
+# planning again on the item through `plan-after-remaining`, and that plan run is a step:
+# it opens the item. `ask` leaves an ask, so the item shows in attention; `continue` starts
+# planning with the operator's answer, `leave` changes nothing.
+observes: true
+returns:
+  node: end
+  outcome: outcome
+  asks: asks
+  summary: why
+  options:
+    - id: continue
+      label: next change planned
+      does: Planning starts again on this item, with what remains and your answer, and the next change goes through the factory like the first.
+      cost: One more plan, build, check and landing on this item.
+    - id: leave
+      label: left
+      does: Nothing more happens on this item. The issue stays open as it is.
+      cost: What remains on the issue is nobody's work until someone orders it.
+
+display:
+  label: Work left
+  short: Is the item's work done
+  blurb: "After the merge, reads whether the issue the item came from is still open, and plans the next change or asks you when work remains."
+  story: The factory checked whether the item's work is done
+  outcomes:
+    closed: { label: issue closed, story: The issue the item came from is closed; the item is done }
+    none: { label: no issue, story: The item came from no issue; it is done when its change lands }
+    order: { label: work order, story: "The item is a work order or part of one; the order-done stage reports what is left" }
+    done: { label: done, story: "The issue is still open, but nothing in it is left for this item" }
+    next: { label: next change, story: "The issue is still open and the next change is named; planning starts again" }
+    ask: { label: asked you, story: "The issue is still open and work remains that no next change covers; it asked you" }
+  phases:
+    - label: After the merge
+      cards:
+        - { title: The issue, text: "Reads whether the issue the item came from is still open", icon: circle-dot, kind: script, covers: [read] }
+        - { title: What remains, text: "When it is open, judges from the plan and your rulings whether a next change is named or something remains", icon: list-checks, kind: agent, covers: [judge] }
+        - { title: Hand on, text: "Starts the next change's plan, or asks you what happens to what remains", icon: send, kind: script, covers: [end] }
+
+nodes:
+  - id: read
+    display: { label: Reads the issue the item came from }
+    runtime: bun
+    script: read
+    mutates_checkout: false
+    with:
+      ordered: $INPUTS.ordered
+      change: $INPUTS.change
+    output_format:
+      type: object
+      properties:
+        state: { type: string, enum: [open, closed, none, order] }
+        why: { type: string }
+        issue: { type: object, description: 'The issue as the forge read it: url, title and body. Absent unless the state is open or closed.' }
+        change: { type: object, description: 'The landed change as the forge read it: url, title and body. Absent unless the state is open.' }
+      required: [state, why]
+
+  - id: judge
+    display: { label: Judges what remains of the issue }
+    depends_on: [read]
+    when: "$read.output.state == 'open'"
+    command: remaining
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        outcome: { type: string, enum: [done, next, ask] }
+        why: { type: string, description: 'Two or three sentences, naming what you read that decided it.' }
+        next: { type: string, description: 'With next: the next change, as a work order a planner can start from, saying where the plan or ruling names it. Empty otherwise.' }
+        remains: { type: string, description: 'With next or ask: what the issue still asks for that has not landed. Empty with done.' }
+        recommend: { type: string, enum: [continue, leave, none], description: 'With ask: the route you recommend. none when you have no basis.' }
+      required: [outcome, why, next, remains, recommend]
+
+  # The outcome the bindings route on, and the ask when work remains with no next change.
+  # The engine defines the `asks` property of the result, so the output format leaves it out.
+  - id: end
+    display: { label: Hands on what remains }
+    depends_on: [read, judge]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    script: end
+    mutates_checkout: false
+    with:
+      read: $read.output
+      judged: { from: $judge.output, if_skipped: "" }
+      change: $INPUTS.change
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [closed, none, order, done, next, ask] }
+        why: { type: string }
+        issue: { type: string, description: 'The issue the item came from. Empty when none.' }
+        change: { type: string }
+        next: { type: string, description: 'With next: the next change the planner starts from. Empty otherwise.' }
+        remains: { type: string, description: 'With next or ask: what the issue still asks for. Empty otherwise.' }
+      required: [outcome, why, issue, change, next, remains]
