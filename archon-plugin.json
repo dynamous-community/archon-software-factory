@@ -26,6 +26,7 @@
     "catchup": "catchup/catchup.yaml",
     "land": "land/land.yaml",
     "landed": "landed/landed.yaml",
+    "remaining": "remaining/remaining.yaml",
     "landgate": "landgate/landgate.yaml",
     "close": "close/close.yaml",
     "say-why": "say-why/say-why.yaml",

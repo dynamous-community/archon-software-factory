@@ -40,6 +40,8 @@ $INPUTS.sent_back
 
 When something is there, an earlier plan could not be built as written or did not meet the item. Plan from what it says.
 
+When it is the work-left check's result (it names an `issue` that is still open and what `remains`), the earlier plan's change landed and the item is not done: plan the next change it names in `next`, or, after an operator's `continue`, what remains as their answer decides. What landed is on the base branch now; build on it, not beside it.
+
 The plan policy is what this project's maintainers hold a design to. Read the pack's default at `$PACK_DIR/policy/plan.md`. Then read the project's own at `$INPUTS.plan_policy`, when one is named there. Where they differ, the project's wins. A policy that names documents means you read them before you choose an option; say which one decided something.
 
 When the item gives a way to reproduce what it describes, run it before you plan.

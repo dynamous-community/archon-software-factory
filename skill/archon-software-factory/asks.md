@@ -37,6 +37,7 @@ summary attention shows. `involved` items come back from their checks far more o
 | stage-check, stage-host | `send-back`, `one-more-round`, `replan`, `take-as-is`, `drop`, `reshape`. |
 | landgate, land | `land`, `send-back`, `drop`, `reshape`. |
 | landed | `fix`, `dismiss`. |
+| remaining | `continue`, `leave`. |
 | link | `wait`, `start-anyway`, `drop`. Any answer starts the link stage again, which carries it out. |
 
 Except for plan and split, each stage declares its options, so `archon workflow attention
