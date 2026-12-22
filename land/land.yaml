@@ -86,7 +86,7 @@ display:
     - label: Before merging
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
-        - { title: Merged by hand, text: "Ends the landing as landed when a maintainer already merged the change, and records that merge", icon: git-merge, kind: script, covers: [already] }
+        - { title: Already merged, text: "Ends the landing as landed when the change is already merged, and records that merge", icon: git-merge, kind: script, covers: [already] }
         - { title: Check command, text: "Reads the land policy as the landing branch has it now: the command for the combined tree, and the checks that must hold on the branch", icon: book-open, kind: agent, covers: [policy, command] }
         - { title: Red branch, text: "While the landing branch is red, lands only its repair; any other change waits until the branch is green", icon: circle-alert, kind: script, covers: [hold] }
     - label: Merge
@@ -94,7 +94,7 @@ display:
         - { title: Combined tree, text: "Merges the change into the landing branch as it is now, in a throwaway worktree, and runs that command", icon: git-compare, kind: script, covers: [combined] }
         - { title: Merge, text: "Told \"land\" by the gate or by you, the factory merges the change", icon: git-merge, kind: agent, covers: [land] }
         - { title: Merge on the checked base, text: "Re-reads the landing branch and merges only onto the base the combined tree was checked on", icon: git-merge, kind: script, covers: [merge] }
-        - { title: Merge's answer, text: "Says merged, sent back, or asks you", icon: send, kind: script, covers: [end] }
+        - { title: Merge's answer, text: "Says merged, sent back, or asks you; reads first whether the change merged after all", icon: send, kind: script, covers: [end] }
   results: { change: /change }
 
 nodes:
@@ -107,8 +107,8 @@ nodes:
   # an agent reads it into one typed value, and the script below runs exactly that.
   # The project's land policy as the landing branch has it now, not as this run's checkout
   # (the change's branch) has it. The gate and the landed check read it the same way.
-  # A pull request a maintainer already merged by hand lands as it is: its merge is recorded
-  # on the item, and nothing after this runs.
+  # A pull request that is already merged, by hand or by an earlier run, lands as it is: its
+  # merge is recorded on the item, and nothing after this runs.
   - id: already
     display: { label: Reads whether the change was already merged }
     depends_on: [onto]
@@ -121,10 +121,11 @@ nodes:
     output_format:
       type: object
       properties:
+        change: { type: string }
         merged: { type: boolean }
         commit: { type: string, description: 'The commit it merged as. Empty unless merged.' }
         why: { type: string }
-      required: [merged, commit, why]
+      required: [change, merged, commit, why]
 
   - id: policy
     display: { label: Reads the land policy on the landing branch }
@@ -258,7 +259,7 @@ nodes:
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the merge's answer }
-    depends_on: [already, hold, land, merge]
+    depends_on: [onto, already, hold, land, merge]
     # The merge node is skipped unless the agent decided to merge, and everything after the
     # hold is skipped when the branch is red; a failed one skips this.
     trigger_rule: none_failed_min_one_success
@@ -272,6 +273,7 @@ nodes:
       held: { from: $hold.output, if_skipped: "" }
       already: $already.output
       change: $INPUTS.change
+      onto: $onto.output
       noticed: $INPUTS.noticed
       delivered: ""   # gate only
       land_gate: ""   # gate only

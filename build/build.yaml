@@ -35,7 +35,7 @@ nodes:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [built, ask, replan] }
+        outcome: { type: string, enum: [built, already_holds, ask, replan] }
         summary: { type: string, description: 'For a maintainer who has not read the plan.' }
         changed:
           type: array
@@ -49,7 +49,18 @@ nodes:
         proposed: { type: string, description: 'The address of the proposed change, whether you opened it now or continued one opened earlier. Empty only when the project has nowhere to propose a change.' }
         title: { type: string, description: 'The title you proposed it with.' }
         description: { type: string, description: 'The description the change now has, as text, with its `## Proof` section. The checks read the proofs from here.' }
+        evidence:
+          type: array
+          description: 'With already_holds: one entry for each acceptance line of the item, showing that it already holds. Empty otherwise.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              line: { type: string, description: 'The acceptance line, quoted.' }
+              shown_by: { type: string, description: 'The command you ran, or the check run you read with its address, and the commit it ran at.' }
+              showed: { type: string, description: 'What it showed.' }
+            required: [line, shown_by, showed]
         stop: { type: string, description: 'With replan: why it could not be built, and what you recommend. Empty otherwise.' }
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the maintainer who reads this change, and the engineer who continues it if it comes back needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, changed, checked, commit, proposed, title, description, stop, notes, for_next]
+      required: [outcome, summary, changed, checked, commit, proposed, title, description, evidence, stop, notes, for_next]

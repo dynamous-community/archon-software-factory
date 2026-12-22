@@ -21,7 +21,7 @@ Read what happened to each member before you write. `archon workflow runs --item
 Write it for an operator who ordered this and followed none of it. It stands alone:
 
 - what was ordered, in a sentence or two;
-- each member: what it was, where its change is proposed, and how it ended. It landed, an operator dropped it or sent it back to shaping, it was cut into further items, or something else ended it. Give the reason when it did not land;
+- each member: what it was, where its change is proposed, and how it ended. It landed, an operator dropped it or sent it back to shaping, it was cut into further items, nothing needed to change because what it asks for already held, or something else ended it. Give the reason when it did not land;
 - what is left open: anything that was ordered and is not delivered, and anything still moving on a member, such as a fix that started after its landing or an ask its check after the merge left. When nothing is, say so.
 
 Say what happened, not how you found it. Do not judge the members' work again: it was checked before it landed.

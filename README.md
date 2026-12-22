@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.20.1%2B-blue" alt="Archon 0.20.1+" /></a>
+  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.20.3%2B-blue" alt="Archon 0.20.3+" /></a>
   <a href="https://archon.diy/docs/"><img src="https://img.shields.io/badge/docs-archon.diy-blue" alt="Docs" /></a>
 </p>
 
@@ -61,7 +61,7 @@ The agent reads this README and walks you through [Guided setup](#guided-setup).
 
 For a person setting it up by hand. (Setting it up with your coding agent is the easiest: follow [the instructions above](#set-it-up-with-your-coding-agent).) An agent follows [Guided setup](#guided-setup) instead.
 
-You need [Archon](https://github.com/coleam00/Archon) 0.20.1 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
+You need [Archon](https://github.com/coleam00/Archon) 0.20.3 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
 1. **Install the pack and the forge plugin:**
 
@@ -128,7 +128,7 @@ On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on
 archon --version
 ```
 
-- **It prints a version.** It must be 0.20.1 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
+- **It prints a version.** It must be 0.20.3 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
 - **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/).
 
 Then check that Archon can run an agent:
@@ -213,7 +213,7 @@ archon pack bindings dynamous-community.archon-software-factory --repo github.co
 | `--host` | `ARCHON_TRIGGER_HOST` when it is set, else this machine's host name. A name for the machine that runs the work. | You want a fixed name. A host name can change (a Mac's `.local` name on another network), so an install that writes its bindings more than once should pass the same `--host` every time. |
 | `--run-as` | The Archon user `archon trigger whoami` prints. Runs act as this user. | Runs should act as another Archon user. |
 | `--cwd` | The checkout you run it in, when one of its remotes is `--repo`. | You run it from somewhere else; it then refuses until you pass the checkout. |
-| `--out` | `~/.archon/bindings/<owner>/<name>`, outside the repository. You fire the order file from here. | You want the files elsewhere. Keep them out of the repository: they name this machine's paths. |
+| `--out` | `~/.archon/bindings/<owner>/<name>`, outside the repository. | You want the files elsewhere. Keep them out of the repository: they name this machine's paths. |
 | `--labellers` | None: anyone who can label in the repository starts work with the [labels](#label-intake-a-label-is-a-work-order). | Always, when you set up label intake: the forge logins, separated by commas, that may start work by adding a label, usually only your own. |
 
 The command needs the project's base branch, the branch changes land on. It reads it from the checkout's remote, so on a fresh setup check two things first:
@@ -229,7 +229,7 @@ The command needs the project's base branch, the branch changes land on. It read
 The command prints what it did in three parts:
 
 - **Run-ended bindings** and **asks-settled bindings**: over a hundred rules. The apply registered them and prints how many it added; there is nothing more to do for these.
-- **Fire-only bindings**: two files, the order file (`...-order-<digest>.json`) and the drain file (`...-drain-<digest>.json`). Do not add them. You fire the order file by hand in step 5, and the drain file when you [drain the backlog](#drain-the-backlog).
+- **Order and fire-only bindings**: two files. The apply registers the order file (`...-order-<digest>.json`), and `archon item order` in step 5 finds it by the issue's repository. The drain file (`...-drain-<digest>.json`) stays unregistered; do not add it. You fire it when you [drain the backlog](#drain-the-backlog).
 - **Event bindings**: seven files. `--apply` does not register them, and `archon trigger add` must not: it takes the file, and `archon trigger check` then fails. Each file's `binding` object goes into a sources file, which two setups below describe. `...-order-on-label-<digest>.json` and `...-inspect-on-label-<digest>.json` are for [label intake](#label-intake-a-label-is-a-work-order); leave them unless you set that up. `...-stage-host-after-checks-<digest>.json`, `...-catchup-after-checks-<digest>.json`, `...-land-after-checks-<digest>.json`, `...-land-after-branch-green-<digest>.json` and `...-landed-after-checks-<digest>.json` are for [CI waits](#ci-waits), which a project with CI needs.
 
 Then check everything that is registered:
@@ -250,7 +250,16 @@ To pass a [run config](#the-run-config-a-binding-launches-with) with your model 
 <summary><b>5. Order an item</b></summary>
 <a name="5-order-an-item"></a>
 
-A work order is a small JSON file. `key` and one of `source` or `text` are required.
+Register the project once, from its checkout, then order an issue by its URL:
+
+```bash
+archon project add --path .
+archon item order --url https://github.com/<owner>/<name>/issues/123
+```
+
+The item is `issue-123`, the same one the [`factory` label](#label-intake-a-label-is-a-work-order) makes. An item already in work is refused, and the refusal says what frees it. Add `--input <field>=<value>` for what the issue does not say: `text`, `land_on`, `part_of` or `depends_on`, as in the table below. `--priority` puts it first.
+
+For work that lives in no tracker, or [several items at once](#order-several-items-at-once), fire a work order: a small JSON file. `key` and one of `source` or `text` are required.
 
 ```json
 {
@@ -274,11 +283,9 @@ A work order is a small JSON file. `key` and one of `source` or `text` are requi
 
 ```bash
 archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
-# or, for one issue, with no file:
-archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=https://github.com/<owner>/<repo>/issues/123
 ```
 
-The command returns as soon as the order is taken; the stages that follow run in the background. The first order registers the project with Archon; there is no separate step. The order becomes a work item, and the engine starts each next stage when the one before ends: triage, the split when triage calls for one, the link stage, plan, build, check and host rounds, the land gate, the land stage, the landed check, the work-left check and the discoveries drain. After the last member of a work order, the [order-done stage](#when-a-work-order-is-done) reports the order. An order that names only a `key` orders that item again from its own last order.
+Either command returns as soon as the order is taken; the stages that follow run in the background. The order becomes a work item, and the engine starts each next stage when the one before ends: triage, the split when triage calls for one, the link stage, plan, build, check and host rounds, the land gate, the land stage, the landed check, the work-left check and the discoveries drain. After the last member of a work order, the [order-done stage](#when-a-work-order-is-done) reports the order. An order that names only a `key` orders that item again from its own last order.
 
 ```bash
 archon workflow runs --item issue-123
@@ -344,7 +351,7 @@ Delivery keeps one report on the pull request and replaces it after every round:
 Four things to know:
 
 - **Where to look.** `archon workflow attention` lists everything that waits on you: an ask to answer, an item that stopped, a run whose owner is gone. `archon workflow attention --watch` keeps the list open and prints each new one as it comes. When it is empty, nothing waits on you. The web UI (`archon serve`) shows the same and can answer asks; it is optional, and nothing starts it for you. To answer from the web UI, start it with the host your bindings name: `ARCHON_TRIGGER_HOST=<host> archon serve`, where `<host>` is the `--host` you gave `archon pack bindings`, or the host name it printed when it chose one. Without it the answer is recorded but the next stage does not start until you run `archon trigger drain --host <host>`.
-- **Bindings** are the rules that start the next stage when a run ends or an ask is answered. The pack declares them; step 4 writes them for your repository and registers them. Two of the files it writes are not rules but ways in: the order file (`archon trigger fire`) and the label file.
+- **Bindings** are the rules that start the next stage when a run ends or an ask is answered. The pack declares them; step 4 writes them for your repository and registers them. Two of the files it writes are not rules but ways in: the order file (`archon item order`) and the label file.
 - **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it.
 - **Every stage ends in something you can see.** A stage that will not go on by itself (triage judging that an item should be shaped, closed or parked, a check that used up its rounds) leaves an ask in attention with its reason and its options. Answering it starts what you chose.
 
@@ -353,7 +360,7 @@ Four things to know:
 | See what waits on you | `archon workflow attention` (add `--watch` to keep it open) |
 | Answer an ask | `archon workflow answer --ref <ask ref> --choose <option> --text "why"` |
 | See where an item is | `archon workflow runs --item <key>` |
-| Order an item | `archon trigger fire --binding <the order file> --input key=issue-123 --input source=<issue URL>` |
+| Order an item | `archon item order --url <issue URL>` |
 | Put an urgent item or work order first | `archon item priority-set --project <project> --item <key>` (`archon item priority-withdraw` with the same flags takes it back) |
 | Watch it in a browser | `ARCHON_TRIGGER_HOST=<host> archon serve`, then the Factory section of the Console |
 | Stop new work for a while | `archon hold set`, then `archon hold withdraw` |
@@ -530,9 +537,9 @@ For an example from a mature project, see [Archon's own policy files](https://gi
 <summary><b>Label intake: a label is a work order</b></summary>
 <a name="label-intake-a-label-is-a-work-order"></a>
 
-**What it does.** Adding the label `factory` to an issue orders that issue, on the item `issue-<number>`. No order file, no `trigger fire`. Only adding the label counts: an issue that already carried it before intake was set up is not ordered. Remove the label and add it again.
+**What it does.** Adding the label `factory` to an issue orders that issue, on the item `issue-<number>`. Only adding the label counts: an issue that already carried it before intake was set up is not ordered. Remove the label and add it again.
 
-**Default.** Off. Items start only from `archon trigger fire`.
+**Default.** Off. Items start only from `archon item order` and `archon trigger fire`.
 
 **Change it when** an operator who has no shell on the factory's machine should be able to order work.
 
@@ -588,7 +595,7 @@ Things to know before you rely on it:
 <summary><b>An issue in work shows who has it</b></summary>
 <a name="an-issue-in-work-shows-who-has-it"></a>
 
-**What it does.** When an item is ordered from an issue, the order stage assigns that issue: to whoever added the `factory` label, or, for an order by hand, to the account the factory's credential acts as. With `in_work_label` set, it also adds that label to the issue and removes it when the item ends: its change landed, an operator dropped it or sent it back to shaping, or, for an issue that was split, its last member is done. The assignee stays after the item ends.
+**What it does.** When an item is ordered from an issue, the order stage assigns that issue: to whoever added the `factory` label, or, for an order by hand, to the account the factory's credential acts as. With `in_work_label` set, it also adds that label to the issue and removes it when the item ends: its change landed, an operator dropped it or sent it back to shaping, nothing needed to change, or, for an issue that was split, its last member is done. The assignee stays after the item ends.
 
 **Default.** The issue is assigned, and no label is added.
 
@@ -788,7 +795,7 @@ A split's members are the members of a work order: each is recorded as part of t
 
 The issue the split item came from stays open while its members work. When the last one is done and the order is reported, [order done](#when-a-work-order-is-done) writes the report on that issue, dropped members with their reason, and closes it, except a PRD, which stays open for its verdict. It stays open with a notice, when the split kept members for later or a member went back to shaping.
 
-To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says. A split that keeps the item whole hands it to the link stage, which reads the item's order, so order the item first (`archon trigger fire ... --input key=<key>`); on an item never ordered, link stops and says so.
+To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says. A split that keeps the item whole hands it to the link stage, which reads the item's order, so order the item first ([step 5](#5-order-an-item)); on an item never ordered, link stops and says so.
 
 ```bash
 archon workflow run --workflow dynamous-community/archon-software-factory:split --project <project> --item <key> --input-file item=<a file with the item's text>
@@ -828,7 +835,7 @@ A member's key is its item's key from then on. Firing the same order again order
 
 A work order is done when every member is: its change merged, it ended without landing, or it was itself cut into members that are all done. An item a split cut into members is a work order in the same way. The engine derives that from the members each time the item is read; `archon workflow runs --item <order key>` prints `Work order: open` with the members that keep it open, or `Work order: done`.
 
-Each time a member lands or ends without landing (its land stage ended `landed`, the close step ended `dropped` or `reshape`, or the link stage or the plan stage ended `dropped`), the `order-done` stage starts on the item the member is part of. While a member is still open it ends `open` and nothing shows anywhere. The order stage ended the work order's item when it handed the work to the members, so the item is in no list, and `order-done` only observes it (`observes: true`): its run cannot stop the item or open it again.
+Each time a member lands or ends without landing (its land stage ended `landed`, the close step ended `dropped`, `reshape` or `already_holds`, or the link stage or the plan stage ended `dropped`), the `order-done` stage starts on the item the member is part of. While a member is still open it ends `open` and nothing shows anywhere. The order stage ended the work order's item when it handed the work to the members, so the item is in no list, and `order-done` only observes it (`observes: true`): its run cannot stop the item or open it again.
 
 When no member is open, it runs once. An agent (`@reporter`) reads the order and each member's runs and writes the report: what was ordered, each member with its change and how it ended, what is left open, and the sequence the members landed in. For each member that landed, the result's `sequence` says how often its land found it behind, which members' landings put it there, which members the link stage's [shadow](#items-that-wait) would have built first, and why it landed where it did. From that the stage counts, per order, `sf.order_behind_rounds`, the pairs of members that conflicted (`sf.order_conflict_pairs`), how many of those pairs the shadow named (`sf.order_conflict_pairs_named`) and how many it named in all (`sf.order_named_pairs`).
 
@@ -881,7 +888,7 @@ archon workflow get <run-id> --json
 
 The first shows the item's last link run as `waiting` and its `depends_on` links; the second has the keys in `waits_on`, under `terminal_record.returns.value`.
 
-**What starts it.** When an item that another depends on ends, the link stage starts again on the waiting item, with its text and judgment read from its own earlier runs. The blocker landed: the link stage ends the link and ends `place`, and plan starts. The blocker ended without landing (dropped or sent back to shaping, judged by triage as not to be built as it is, split, a plan that stopped, or dropped while it waited itself): nothing will land it, so the link stage leaves an ask: `wait`, `start-anyway` or `drop`. It recommends one only when the code tells it whether the item can be built without the other. The same ask is left for an item the order says to wait on that nobody has ordered.
+**What starts it.** When an item that another depends on ends, the link stage starts again on the waiting item, with its text and judgment read from its own earlier runs. The blocker landed, or its builder showed that nothing needed to change: the link stage ends the link and ends `place`, and plan starts. The blocker ended without landing (dropped or sent back to shaping, judged by triage as not to be built as it is, split, a plan that stopped, or dropped while it waited itself): nothing will land it, so the link stage leaves an ask: `wait`, `start-anyway` or `drop`. It recommends one only when the code tells it whether the item can be built without the other. The same ask is left for an item the order says to wait on that nobody has ordered.
 
 **Shadow, for now.** On an item outside its work order that no order names, the link stage does not wait and records nothing. It names it in its result as `would_wait`, counted as the metric `sf.link_would_wait`, so it can be compared with what then happened to the item.
 
@@ -904,6 +911,10 @@ Delivery is three stages, `stage-build`, `stage-check` and `stage-host`, each a 
 **What returns a change.** The verdict says of each thing the checks found whether it is inside the item (its outcome, something it says must hold, or an acceptance line is not met, including an outcome that does not reach whoever the item is for), caused by the change (something the change added that the item did not ask for is wrong), or beside the item (there before the change, a case the item does not name, or something the plan lists under `not_doing`). Inside and caused-by findings return the change; for a caused-by finding the fix is to remove or shrink what caused it. Beside never returns it: it is carried as noticed to the discoveries drain. The verdict and the exhausted-rounds ask also say how the change's size moved across rounds.
 
 A builder that cannot build the plan, and a check round whose reports say the approach is wrong, send the item back to planning with what they found, once each on an item. After that they end in an ask, and `replan` is one of its options.
+
+**Nothing to change.** When everything an item asks for already holds on its landing branch, for example a red branch that turned green before its repair was built, the builder ends `already_holds`. It gives, for each acceptance line, the command or check run that shows it. The close step writes that on the issue, closes the issue and ends the item, with no check round and no ask. Without evidence, or when a change is already proposed for the item, the build stage asks instead.
+
+**A change that is already merged.** When the forge says the change is merged and its merge commit is on the landing branch, nobody is asked about it and nothing is built on it, whoever merged it. A build it is sent back to ends `merged`, and so does a land gate that would have asked; both start the land stage, which records the merge and ends `landed` as after any landing. A land stage that would have asked reads the forge once more too, so a merge the forge confirmed late counts.
 
 Each check run leaves the report on the pull request, and the host stage closes it. Each check or host run's result says which round it was (`archon workflow get <run-id> --json`, under `terminal_record.returns.value`).
 

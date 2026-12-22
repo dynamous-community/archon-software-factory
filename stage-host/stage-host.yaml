@@ -202,6 +202,7 @@ nodes:
       exhausted: { from: $exhausted.output, if_skipped: "" }
       checked: $INPUTS.checked
       next: ""   # build stage only
+      already: ""   # build stage only
       # What the builder gets when the host returns the change. The builder's prompt is the
       # build prompt, which does not say to push, and the host reads only what was pushed.
       returned: |

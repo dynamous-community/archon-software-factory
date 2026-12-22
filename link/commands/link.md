@@ -38,7 +38,7 @@ You are in a checkout of the project. Change nothing in it.
 
 ## What you can read and record
 
-`archon workflow runs --item <key>` shows any item of the factory: its runs with their outcomes, its links with their ids, its open asks and its answers. An item has landed when it shows a merge or a `land` run that ended `landed`. An item with no runs was never ordered. Read this item with it too.
+`archon workflow runs --item <key>` shows any item of the factory: its runs with their outcomes, its links with their ids, its open asks and its answers. An item has landed when it shows a merge or a `land` run that ended `landed`. One whose `close` run ended `already_holds` counts as landed too: what it asks for was already there. An item with no runs was never ordered. Read this item with it too.
 
 You record a link from this item, and end one, yourself. Read this item's project and key first (`archon workflow runs --item-of $WORKFLOW_ID --json` gives `item.projectKey` and `item.key`), then:
 

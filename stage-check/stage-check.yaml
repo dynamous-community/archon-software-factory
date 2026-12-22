@@ -286,6 +286,7 @@ nodes:
       earlier_rounds: $INPUTS.earlier_rounds
       exhausted: { from: $exhausted.output, if_skipped: "" }
       next: ""      # build stage only
+      already: ""   # build stage only
       checked: ""   # host stage only
       # What the builder gets when this round returns the change: where it is proposed and
       # the verdict's findings, each once. The verdict is the one place that has the item,

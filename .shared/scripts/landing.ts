@@ -13,10 +13,15 @@
 // merge node did when the agent decided to merge on a host, whose outcome then replaces the
 // agent's `merge`; `combined`, land only, the combined-tree check, so a change that is behind
 // because that check failed is told to fix what it showed; `held`, land only, the read of the
-// landing branch, which ends the stage `held`, waiting on the branch, while it is red.
+// landing branch, which ends the stage `held`, waiting on the branch, while it is red; `onto`, the
+// landing branch, and `already`, land only, the read of whether the change was merged before the
+// stage began. An ending that would ask reads that again first (`.shared/merged.ts`): a change
+// that is merged by then asks nobody. The gate ends `merged`, which starts the land stage, and
+// the land stage ends `landed`.
 import { emit, input } from 'archon:script';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
 import { checksWait } from '../checks-wait.ts';
+import { type Merged, readMerged } from '../merged.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -48,10 +53,8 @@ const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(parse('c
 // the branch, and `land-after-branch-green` starts it again the first time its head is green.
 // A day of red makes the wait overdue, which attention lists.
 const held = gate ? null : parse('held');
-// Land only: a maintainer already merged the change by hand; its merge is recorded and the
-// landing ends `landed`.
-const already = gate ? null : parse('already');
-const byHand = already?.merged === true;
+// Land only: the change was already merged when the stage began; the landing ends `landed`.
+const already: Merged | null = gate ? null : parse('already');
 const isHeld = held?.outcome === 'held';
 const BRANCH_WAIT_MINUTES = 24 * 60;
 // Land only: the change's checks are still running. It waits on them at the pull request's
@@ -63,11 +66,25 @@ const waited = !gate && !isHeld && String(merged?.outcome ?? last.outcome ?? '')
 const waits = isHeld
   ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
-const decided = gate ? (carried ? 'land' : shadow ? 'ask' : would) : byHand ? 'landed' : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
-const outcome = decided === 'waiting' && !waits.length ? 'ask' : decided;
+const decided = gate ? (carried ? 'land' : shadow ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
+const ended = decided === 'waiting' && !waits.length ? 'ask' : decided;
 // An outcome that a binding hands on to the next stage leaves no ask.
-const handsOn = ['land', 'landed', 'moved', 'behind', 'returned', 'waiting', 'held'].includes(outcome);
-const summary = byHand ? String(already.why ?? '') : isHeld ? String(held.why ?? '') : [
+const follows = (name: string) => ['land', 'merged', 'landed', 'moved', 'behind', 'returned', 'waiting', 'held'].includes(name);
+// Before anyone is asked: the change may have merged while the stage ran, or by our own merge
+// that the forge did not confirm. After such a merge the forge can lag, so it is read a few times.
+const READS = merged?.outcome === 'stop' ? 4 : 1;
+let unread = '';
+let late: Merged | null = null;
+for (let read = 1; !follows(ended) && !late?.merged && read <= READS; read += 1) {
+  if (read > 1) await new Promise(resolve => setTimeout(resolve, 5_000));
+  // An unread state keeps the ask, which says so.
+  try { late = readMerged(change, input('onto').trim()); unread = ''; }
+  catch (error) { unread = `Whether the change is already merged could not be read: ${error instanceof Error ? error.message : String(error)}`; }
+}
+const outcome = late?.merged ? (gate ? 'merged' : 'landed') : ended;
+const handsOn = follows(outcome);
+const merge = already?.merged ? already : late?.merged ? late : null;
+const summary = merge ? merge.why : isHeld ? String(held.why ?? '') : [
   carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
   String(gate ? last.why ?? '' : last.summary || last.stop || ''),
   String(merged?.said ?? ''),
@@ -114,7 +131,7 @@ if (!handsOn && left.length === 0) {
     artifacts: [],
   });
 }
-const asks = left.map(a => ({ ...a, context: [a.context, shadowed].filter(Boolean).join('\n\n') }));
+const asks = left.map(a => ({ ...a, context: [a.context, unread, shadowed].filter(Boolean).join('\n\n') }));
 
 // What the builder reads beside the operator's answer when the answer sends the change
 // back: the answer carries only the question, the words and the option chosen, so the
@@ -136,7 +153,7 @@ emit({
   summary: [complexity, summary].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
-  returned: outcome === 'land' || outcome === 'landed' || outcome === 'moved' ? '' : outcome === 'behind' && combinedFailed ? [
+  returned: ['land', 'merged', 'landed', 'moved'].includes(outcome) ? '' : outcome === 'behind' && combinedFailed ? [
     `The change is proposed at ${change}`,
     `It was approved, but merged into its landing branch as it is now, the tree fails the project's combined-tree check:\n\n${said}`,
     'Merge the landing branch into the change\'s branch, then fix what the check shows, and nothing more. Do not rebase and do not force-push. Commit and push it to where the change is proposed. The change then goes through the host round and the land gate again, because it changed.',

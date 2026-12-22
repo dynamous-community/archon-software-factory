@@ -16,6 +16,12 @@ inputs:
   returned:
     default: "null"
     description: What a check, the host or an asking stage returned for the builder to act on. `null` on a first build.
+  change:
+    default: ""
+    description: Where the change this build continues is proposed, as the stage that sent it back returned it. Empty on a first build. When it is already merged, nothing is built.
+  checked:
+    result_of: stage-check
+    description: What the last check run on this item ended with. Read from the item, for what it noticed, which a merged change takes to the land stage.
   next:
     default: check
     description: The stage that looks at the change after this build. `host` when the host returned it, or found it conflicting with its target, so our own checks do not run again. `land` when the land stage found it behind its landing branch, so the catch-up stage looks at it.
@@ -54,14 +60,17 @@ display:
   short: Writes the change and PR
   blurb: "Writes the change and opens a draft pull request, then fixes what comes back."
   outcomes:
+    already_holds: { label: nothing to change, story: Build showed that what the item asks for already holds }
     ask: { label: asked you, story: Build asked you }
     built: { label: built, story: Build wrote the change }
     built_for_host: { label: fixed for CI, story: Build fixed what CI and the reviews raised }
     built_for_land: { label: brought up to date, story: Build brought the change up to date with its landing branch }
+    merged: { label: already merged, story: Build found the change already merged and built nothing }
     replan: { label: plan again, story: Build sent it back to planning }
   phases:
     - label: Write
       cards:
+        - { title: Already merged, text: "Builds nothing when the change that came back is already merged", icon: git-merge, kind: script, covers: [onto, already] }
         - { title: Write or fix the change, text: "Writes or fixes the change, in the session it had", icon: pencil, kind: agent, covers: [build__build] }
     - label: Hand off
       cards:
@@ -78,11 +87,38 @@ display:
       results: { change: /change }
 
 nodes:
+  # A change that merged while an ask was open or a round ran is not built on: the stage ends
+  # `merged`, and the land stage ends the item as landed.
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
+
+  - id: already
+    display: { label: Reads whether the change was already merged }
+    depends_on: [onto]
+    runtime: bun
+    script: already
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      onto: $onto.output
+    output_format:
+      type: object
+      properties:
+        change: { type: string }
+        merged: { type: boolean }
+        commit: { type: string, description: 'The commit it merged as. Empty unless merged.' }
+        why: { type: string }
+      required: [change, merged, commit, why]
+
   # The first build and every later fix are this one node on purpose: `context: same` in
   # the build block continues the session this node last had on the item, and a session is
   # kept per workflow and node. A separate fix node would start without the builder's context.
   - id: build
     include: build
+    depends_on: [already]
+    when: "$already.output.merged == false"
     with:
       item: $INPUTS.item
       plan: $INPUTS.plan
@@ -108,27 +144,33 @@ nodes:
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands the change on }
-    depends_on: [limit]
+    depends_on: [already, limit]
+    # The build and the round count are skipped when the change is already merged; a failed one
+    # skips this.
+    trigger_rule: none_failed_min_one_success
     runtime: bun
     script: ending
     with:
       stage: stage-build
-      last: $build.output
-      change: $build.output.proposed
+      already: $already.output
+      last: { from: $build.output, if_skipped: "" }
+      change: { from: $build.output.proposed, if_skipped: "" }
       returned: $INPUTS.returned
       next: $INPUTS.next
-      limit: $limit.output
-      checked: ""     # host stage only
+      limit: { from: $limit.output, if_skipped: "" }
+      checked: $INPUTS.checked
       exhausted: ""   # check and host stages only
       earlier_rounds: ""   # check and host stages only
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [built, built_for_host, built_for_land, replan, ask] }
+        outcome: { type: string, enum: [built, built_for_host, built_for_land, merged, already_holds, replan, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
         returned: { type: string, description: 'What the builder was given to act on, and the ask when the run ends with one. Empty on a first build.' }
         reply: { type: string, description: 'What the builder says it did about what it was given. Empty on a first build.' }
         description: { type: string, description: 'The change''s description as the builder last gave it, with the proof of each acceptance line. The checks read it.' }
-      required: [outcome, change, summary, for_next, returned, reply, description]
+        evidence: { type: array, description: 'With already_holds: for each acceptance line, what shows that it already holds.' }
+        noticed: { type: array, description: 'What the last check noticed that this change did not cause. The land stage takes it on when the change is already merged.' }
+      required: [outcome, change, summary, for_next, returned, reply, description, evidence, noticed]
