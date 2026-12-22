@@ -22,6 +22,7 @@
 // Result: `passed`, `failed` with the command's last lines, `conflict` with the conflicting
 // files, `skipped` when no command runs and the host's checks at the head are read, or
 // `unchecked` when nothing checks the change at all: no command, and no host checks there.
+// A command that does not finish gives no result: the run fails.
 // `base`, `head` and `commit` (the checked merge, never pushed) say exactly what was checked,
 // so the agent merges pinned to `head` and, with no host, moves the landing branch from
 // `base` to `commit` only.
@@ -35,6 +36,10 @@ const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const tail = (text: string, lines: number) => text.split('\n').slice(-lines).join('\n').trim();
+
+// Long, because a project's check may first wait its turn behind others on the machine.
+// It only ends a check that hangs, which would otherwise hold the one landing slot.
+const CHECK_LIMIT_MS = 2 * 60 * 60_000;
 
 const root = git(process.cwd(), 'rev-parse', '--show-toplevel');
 const change = input('change').trim();
@@ -89,9 +94,12 @@ function check() {
         encoding: 'utf8',
         env: { ...process.env, LAND_BASE: base, LAND_HEAD: head },
         maxBuffer: 64 * 1024 * 1024,
-        timeout: 30 * 60_000,
+        timeout: CHECK_LIMIT_MS,
       });
-      const output = `${ran.stdout ?? ''}\n${ran.stderr ?? ''}${ran.error ? `\n${ran.error.message}` : ''}`;
+      // It never finished, so it says nothing about the change: fail this run for an
+      // operator to resume, and do not send a sound change back to its builder.
+      if (ran.error) throw new Error(`combined: the check did not finish: ${ran.error.message}`);
+      const output = `${ran.stdout ?? ''}\n${ran.stderr ?? ''}`;
       result = { result: ran.status === 0 ? 'passed' : 'failed', commit, lines: ran.status === 0 ? '' : tail(output, 80), conflicts: [] };
     }
   } finally {
