@@ -57,8 +57,14 @@ Do not wait for the checks the host runs on the change: push, and end. The facto
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, what we expect in one, and what happens after.
 
-End in one of three outcomes:
+End in one of four outcomes:
 
 - **built**: the change is made and committed. If you are leaving a decision for a maintainer in your notes or in the description, this is not your outcome: that decision is an ask.
+- **already_holds**: nothing needs to change, because everything the item asks for is already true on `$BASE_BRANCH` as it is now: a check it wants green passes again, or another change already did the work. The item then ends with no check and no question, so you prove it: fetch that branch, and give in `evidence`, for each acceptance line, the command you ran on its newest commit or the finished check run you read there, and what it showed. Say the reason in `summary`, commit and propose nothing, and leave the issue to the factory, which closes it with your evidence. It is not your outcome when:
+  - one line does not hold, or you could not show it: build what is missing;
+  - the work is hard, large or unclear, or you think it is not worth doing: build it, or end as ask or replan;
+  - you could not reproduce the problem: that shows nothing by itself;
+  - a failure that comes and goes passed this time, unless the item says a passing check is enough;
+  - a change is already proposed for this item: whether to give it up is an ask.
 - **ask**: finishing needs a decision that is not yours. Leave it as an ask and end here; nothing that follows your work starts until it is answered, and then this work runs again.
 - **replan**: the plan cannot be built as written, or building it showed the plan was wrong. Say what, and what you recommend.

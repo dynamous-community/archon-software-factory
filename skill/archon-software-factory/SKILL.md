@@ -78,18 +78,25 @@ for the session (archon-cli skill, "Watch once").
 
 ## Ordering
 
-A work order is a JSON file fired at the order binding. The order file is the
+One issue:
+
+```bash
+archon item order --url <issue url>
+```
+
+The item is `issue-<number>`, as with the label. `--input <field>=<value>` adds `text`, `land_on`,
+`part_of` or `depends_on`. An item already in work is refused, with what frees it.
+
+Anything else is a work order: a JSON file fired at the order binding. The order file is the
 `...-order-<digest>.json` in the directory setup wrote the bindings to. If you cannot find
 it, ask; do not guess a path.
 
 ```json
-{ "key": "issue-123", "source": "https://github.com/<owner>/<name>/issues/123", "text": "", "land_on": "", "part_of": "" }
+{ "key": "csv-export", "source": "", "text": "The work as text.", "land_on": "", "part_of": "" }
 ```
 
 ```bash
 archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
-# one issue, with no file:
-archon trigger fire --binding ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=<issue url>
 ```
 
 `key` and one of `source` or `text` are required. A run reads the item as it was ordered:
@@ -103,13 +110,13 @@ these, suggest how to improve it; edit it only when the person agrees.
   change, split cuts it into members and link orders them; cutting it yourself skips all three,
   and nothing then records how the pieces relate. If the person wants it cut a particular way,
   put that in the order's `text` for split to follow.
-- **Several items.** One order file and one fire per item, or one work order that lists
+- **Several items.** One order per item, or one work order that lists
   them: `{ "key": "wo-12", "land_on": "", "items": [{ "key": "issue-41", "source": "..." },
   { "key": "issue-42", "source": "...", "depends_on": "issue-41" }] }`. Each member is
   recorded as part of `wo-12` and ordered by itself. `depends_on` is optional: the
   factory's link stage finds and records which member waits for which. Never run
   `archon link record` yourself. Stages queue past their capacity
-  (three orders, five builds and one landing at once by default), so fire them all.
+  (three orders, five builds and one landing at once by default), so order them all.
 - **An item on its own branch.** Create the branch first, then order with
   `"land_on": "<branch>"`, which records it on the item:
   `archon landing record --project <project> --item <key> --branch <branch> --from origin/<base branch>`

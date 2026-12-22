@@ -65,7 +65,8 @@ function land() {
   try {
     merged = forge('pr.merge', { ref, method, conditions: { head } });
   } catch (error) {
-    // Never retried: past an unknown outcome the change may be merged, and an operator decides.
+    // Never retried: past an unknown outcome the change may be merged. The end step reads the
+    // forge again and ends `landed` when it did; otherwise an operator decides.
     // The refusal's typed kind (`rate_limited`, `conflict`, ...) and the write's outcome, as
     // fields, so whoever reads the stop sees why without reading the message.
     const refusal = error instanceof ForgeError ? { kind: error.kind, mutation: error.mutation?.outcome ?? null } : null;

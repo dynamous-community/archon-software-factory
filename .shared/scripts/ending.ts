@@ -9,7 +9,7 @@
 // where the change is proposed; `returned`, what goes back to the builder when this run
 // returns the change (in the build stage: what the builder was given, `null` on a first
 // build), to which an ending with an ask adds the ask; `next`, build stage only, the stage that looks at the change after this build;
-// `checked`, host stage only, what the last check run on the item ended with; `limit`, the
+// `checked`, build and host stages, what the last check run on the item ended with; `limit`, the
 // `limit` node's word on whether the start this ending needs is used up; `earlier_rounds`,
 // check and host stages, the stage's earlier runs on the item since it was last planned; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
@@ -18,6 +18,9 @@
 // narrowed round settles what is left, the stage ends `narrowed` and takes that round itself
 // instead of asking, once since the item was last planned. The host stage records
 // `last_round` only and asks: too few host cases were recorded to act on it there.
+// `already`, build stage only, the read of whether the change was merged before the builder ran,
+// which ends the stage `merged` with no build. A build that ends `already_holds` must name its
+// evidence and have no change proposed; without either it ends in an ask.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
 import { emit, input, recordChange } from 'archon:script';
@@ -27,7 +30,8 @@ const parse = (name: string) => { try { return JSON.parse(input(name) || 'null')
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
 const said = String(last.outcome ?? '');
-const change = input('change').trim();
+const already = parse('already');
+const change = input('change').trim() || String(already?.change ?? '');
 const given = input('returned').trim();
 const returned = given === 'null' ? '' : given;
 // The change a build proposed, recorded on the item. The engine then reads its merge from
@@ -51,8 +55,15 @@ const narrowed = stage === 'stage-check' && usedUp && said === 'return' && lastR
   && String(lastRound.narrowed_to ?? '').trim() !== ''
   && !earlier.some(run => run.result?.last_round);
 
+// Nothing to change ends the item with no check and no question, so the builder's word is not
+// enough: it shows the evidence, and a change already proposed is an operator's to give up.
+const evidence: unknown[] = Array.isArray(last.evidence) ? last.evidence : [];
+const unproven = said !== 'already_holds' ? ''
+  : change ? 'The builder says nothing needs to change, but a change is already proposed.'
+  : evidence.length ? '' : 'The builder says nothing needs to change, but gave no evidence for it.';
+
 // A build names the stage that reads the change next, which the build agent does not know.
-const outcome = narrowed ? 'narrowed' : usedUp ? 'ask'
+const outcome = already?.merged ? 'merged' : unproven ? 'ask' : narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : said;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
@@ -60,12 +71,12 @@ const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(chan
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'replan', 'ready'].includes(outcome) || waits.length > 0;
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'replan', 'ready', 'merged', 'already_holds'].includes(outcome) || waits.length > 0;
 // A narrowed round names the judgment it acted on, so whoever reads the item sees why no
 // one was asked.
 const summary = narrowed
   ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
-  : String(last.summary || last.stop || '');
+  : String((already?.merged && already.why) || last.summary || last.stop || '');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
 // An ask this script writes, in the form the stage's agent writes one (`asks: true`). One with
@@ -111,6 +122,7 @@ if (!handsOn && asks.length === 0) {
   asks.push(ask(
     'Work on this item stopped. What should happen to the change now?',
     [[`${stage} ended as ${usedUp ? said : outcome} and attached no question.`,
+      unproven,
       usedUp ? 'That ending has started its next stage on this item as often as it may without an operator.' : '',
       outcome === 'waiting' ? `Its checks were still running, and there was nothing to wait on. ${waited.why}` : '',
       ...new Set([summary, String(last.stop ?? ''), String(last.for_next ?? '')])].filter(Boolean).join(' ')],
@@ -146,8 +158,10 @@ emit({
   returned: [returned, narrowing, asked].filter(Boolean).join('\n\n'),
   ...(stage === 'stage-build'
     // What the builder says it did about what it was given, nothing on a first build,
-    // and the change's description as it now reads, with the proof of each acceptance line.
-    ? { reply: returned ? input('last') : '', description: String(last.description ?? '') }
+    // the change's description as it now reads, with the proof of each acceptance line, the
+    // evidence that nothing needs to change, and what the last check noticed, for a landing
+    // that `merged` starts.
+    ? { reply: returned ? input('last') : '', description: String(last.description ?? ''), evidence, noticed: parse('checked')?.noticed ?? [] }
     : { noticed: last.noticed ?? parse('checked')?.noticed ?? [], round }),
   // What the host reading declined, for the discoveries drain after a landing.
   ...(stage === 'stage-host' ? { declined: last.declined ?? [] } : {}),

@@ -6,6 +6,8 @@ description: |
   would only linger. The operator's words are written on the change, and the issue the item
   was ordered from gets one comment that says what was decided and why. Then the item ends.
   The issue stays open. It judges nothing and starts nothing; a new order opens the item again.
+  It also ends an item whose builder showed that what it asks for already holds: then nobody
+  answered anything, the comment gives the evidence, and the issue is closed.
 
 inputs:
   ordered:
@@ -15,21 +17,23 @@ inputs:
     default: ""
     description: Where the change is proposed. Empty when the item stopped before a change was proposed.
   answers:
-    description: The settled asks the operator answered, as the binding passes them.
+    default: "[]"
+    description: The settled asks the operator answered, as the binding passes them. Empty when the builder found nothing to change.
   asked:
     default: "Not given."
-    description: What the stage that asked returned. An answer without words agrees with it, so the reasons are there.
+    description: What the stage that asked, or the build that found nothing to change, returned. An answer without words agrees with it, so the reasons are there.
 
 # `ends`: a decision that was carried out finishes the item, with `summary` as the reason.
 # A change that could not be closed stops it in attention instead. A comment that could not
 # be written fails the run, so the item stays listed and `archon workflow resume` tries again.
-returns: { node: end, outcome: outcome, ends: [dropped, reshape], summary: why }
+returns: { node: end, outcome: outcome, ends: [dropped, reshape, already_holds], summary: why }
 
 display:
   label: Drop or reshape
   short: Carries out your answer
   blurb: "Closes the pull request without merging when you drop it, or closes it and keeps its branch when you send it back to shaping."
   outcomes:
+    already_holds: { label: Nothing to change, story: "What the item asks for already holds; the factory closed its issue with the evidence" }
     dropped: { label: Dropped by you, story: { withChange: "You dropped it; the factory closed the PR without merging", withoutChange: You dropped it before a change was proposed } }
     none: { label: nothing to do, story: Drop or reshape found no drop or reshape answer and did nothing }
     not_closed: { label: "The forge would not close the PR: close it by hand", story: "The factory could not carry out your drop or reshape on the change; do it by hand" }
@@ -41,7 +45,7 @@ display:
     - label: Say why
       cards:
         - { title: Say why, text: "Says on the issue what was decided, why, and what has to happen before work starts again", icon: message-square, kind: agent, covers: [say__explain] }
-        - { title: End the item, text: Ends the item with the reason, icon: check, kind: script, covers: [end] }
+        - { title: End the item, text: "Ends the item with the reason, and closes the issue when nothing needed to change", icon: check, kind: script, covers: [end] }
 
 nodes:
   - id: close
@@ -51,6 +55,7 @@ nodes:
     with:
       change: $INPUTS.change
       answers: $INPUTS.answers
+      asked: $INPUTS.asked
     script: |
       import { emit, forge, input } from 'archon:script';
       const change = input('change').trim();
@@ -59,8 +64,11 @@ nodes:
       // The binding starts this only when every answer of the set chose the same option.
       const chosen = answers.map(a => String(a?.option?.id ?? '')).find(id => id === 'drop' || id === 'reshape');
       const said = answers.map(a => String(a?.answer?.text ?? '').trim()).filter(Boolean).join('\n\n');
+      let asked: any = null;
+      try { asked = JSON.parse(input('asked')); } catch { /* a start by hand may give text, or nothing */ }
       const by = String(answers[0]?.by ?? '').trim();
-      if (!chosen) emit({ outcome: 'none', change, branch: '', why: 'No answer of the set chose drop or reshape.' });
+      if (!chosen && asked?.outcome === 'already_holds') emit({ outcome: 'already_holds', change, branch: '', why: String(asked.summary ?? '') });
+      else if (!chosen) emit({ outcome: 'none', change, branch: '', why: 'No answer of the set chose drop or reshape.' });
       else if (!change) emit({ outcome: chosen === 'drop' ? 'dropped' : 'reshape', change, branch: '', why: 'No change was proposed, so there is nothing to close.' });
       else {
         let why = '';
@@ -94,7 +102,7 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [dropped, reshape, not_closed, none] }
+        outcome: { type: string, enum: [dropped, reshape, already_holds, not_closed, none] }
         change: { type: string }
         branch: { type: string, description: 'The branch of the closed change, which is kept. Empty when none was closed.' }
         why: { type: string }
@@ -103,7 +111,7 @@ nodes:
   - id: say
     include: say-why
     depends_on: [close]
-    when: "$close.output.outcome == 'dropped' || $close.output.outcome == 'reshape'"
+    when: "$close.output.outcome == 'dropped' || $close.output.outcome == 'reshape' || $close.output.outcome == 'already_holds'"
     with:
       decided: $close.output
       answers: $INPUTS.answers
@@ -120,15 +128,20 @@ nodes:
     with:
       closed: $close.output
       said: { from: $say.output, if_skipped: null }
+      ordered: $INPUTS.ordered
     script: |
-      import { emit, input } from 'archon:script';
+      import { emit, forge, input } from 'archon:script';
       const closed = JSON.parse(input('closed'));
       const said = JSON.parse(input('said') || 'null');
+      // Nothing is left to do on the issue, and an open repair issue would keep the next red
+      // branch from getting its own. A close that fails fails the run, as the comment does.
+      const ref = closed.outcome === 'already_holds' ? JSON.parse(input('ordered') || 'null')?.issue ?? null : null;
+      if (ref && forge('workitem.view', { ref }).state !== 'closed') forge('workitem.close', { ref, reason: 'completed' });
       emit({ outcome: closed.outcome, change: closed.change, why: said?.reason ?? closed.why });
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [dropped, reshape, not_closed, none] }
+        outcome: { type: string, enum: [dropped, reshape, already_holds, not_closed, none] }
         change: { type: string }
         why: { type: string }
       required: [outcome, change, why]

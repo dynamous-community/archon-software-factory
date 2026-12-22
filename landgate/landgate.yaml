@@ -7,7 +7,8 @@ description: |
   the ask and the result say what the policy would have done. `policy`: a change the
   policy lets land starts the land stage with no ask. Either way, an operator's earlier
   answer `land` on the item that still covers the change is carried out instead of
-  asking again, once, and the result names it.
+  asking again, once, and the result names it. A change that is already merged is not asked
+  about: the gate ends `merged`, and the land stage ends the item as landed.
 
 model: ['@land-gate', large]
 
@@ -63,6 +64,7 @@ display:
   story: The land gate read the change
   outcomes:
     ask: { label: asked you, story: The land gate asked you }
+    merged: { label: already merged, story: The land gate found the change already merged }
     land: { label: merge it, story: "The land gate said land, by the land policy or by your earlier ruling" }
   phases:
     - label: Gate
@@ -70,7 +72,7 @@ display:
         - { title: Unchecked commits, text: "Finds the commits on the head that no approving check read, and the change's own size", icon: git-commit, kind: script, covers: [onto, unchecked, sizes] }
         - { title: Your ruling, text: "Finds your last answer on landing this change, and whether only merges of the landing branch came since", icon: gavel, kind: script, covers: [ruling] }
         - { title: Land gate, text: "Decides, by the land policy, whether the change may land without asking you", icon: shield-check, kind: agent, covers: [policy, gate] }
-        - { title: Gate's answer, text: "Lands it when the policy allows or your ruling still holds, otherwise asks you", icon: send, kind: script, covers: [end] }
+        - { title: Gate's answer, text: "Lands it when the policy allows or your ruling still holds; otherwise asks you, unless the change is already merged", icon: send, kind: script, covers: [end] }
   results: { change: /change }
 
 nodes:
@@ -218,13 +220,14 @@ nodes:
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the gate's answer }
-    depends_on: [gate]
+    depends_on: [onto, gate]
     runtime: bun
     script: landing
     with:
       stage: landgate
       last: $gate.output
       change: $INPUTS.change
+      onto: $onto.output
       delivered: $INPUTS.delivered
       land_gate: $INPUTS.land_gate
       unchecked: $unchecked.output
@@ -233,10 +236,11 @@ nodes:
       merged: ""    # land stage only
       combined: ""  # land stage only
       held: ""      # land stage only
+      already: ""   # land stage only
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [land, ask] }
+        outcome: { type: string, enum: [land, merged, ask] }
         change: { type: string }
         summary: { type: string }
         returned: { type: string, description: 'What the builder gets when an operator sends the change back.' }

@@ -3,7 +3,7 @@
   "kind": "workflow-pack",
   "name": "archon-software-factory",
   "owner": "dynamous-community",
-  "compatibility": { "archon": ">=0.20.1" },
+  "compatibility": { "archon": ">=0.20.3" },
   "description": "A software factory on Archon: work items in, merged changes out, asks only when the decision is yours",
   "document": "how-it-works.md",
   "skill": {

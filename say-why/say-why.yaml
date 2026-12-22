@@ -1,13 +1,14 @@
 name: say-why
 description: |
-  An item ends because an operator decided not to build it now. Says so on the issue it
+  An item ends because an operator decided not to build it now, or because its builder
+  showed that nothing needs to change. Says so on the issue it
   was ordered from: one comment with what was decided, why, and what has to happen before
-  work starts again. Then takes the in-work label off. The issue stays open. The stage
+  work starts again. Then takes the in-work label off. The stage
   that ends the item includes this; it judges nothing and ends nothing itself.
 
 inputs:
   decided:
-    description: What the stage that ends the item concluded, with its outcome, `dropped` or `reshape`.
+    description: What the stage that ends the item concluded, with its outcome, `dropped`, `reshape` or `already_holds`.
   answers:
     description: The operator's answers on the item.
   asked:

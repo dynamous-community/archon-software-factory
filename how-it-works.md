@@ -66,7 +66,7 @@ Plan reads the project and writes down how to build the item. It changes nothing
 
 ## Build
 
-Build writes the change in its own checkout and opens a draft pull request. What the checks and CI find comes back to the same builder to fix. A plan that cannot be built as written goes back to Plan.
+Build writes the change in its own checkout and opens a draft pull request. What the checks and CI find comes back to the same builder to fix. A plan that cannot be built as written goes back to Plan. When everything the item asks for already holds, the builder shows it, and the item ends without a change.
 
 - **Build the change.** Writes and tests it in its own checkout.
 - **Draft pull request.** The change, ready to be read.
@@ -87,12 +87,12 @@ The host round reads what the project's own CI and the reviewers on the pull req
 
 ## Landing
 
-- **Land gate.** Asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking. A change you already answered `land` on, which came back with nothing new but merges of its landing branch, lands on that answer without a second ask.
+- **Land gate.** Never asks about a change that is already merged; that one goes straight on as landed. Otherwise asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking. A change you already answered `land` on, which came back with nothing new but merges of its landing branch, lands on that answer without a second ask.
 - **Land.** While the landing branch is red, lands only its repair: any other change waits until the branch is green. Then checks the tree the change would land, merged into its landing branch as it is now, with the command the land policy names; then merges the change into its landing branch: the project's base branch, or the branch its work order names.
 - **Landed check.** Looks at the branch after the landing, waits for CI still running there, and starts a fix when the change broke it. When the branch is red and the failure is not the change's, it opens one repair for the branch, as an issue the factory builds first.
 - **Work left.** When the issue the item came from is still open after the landing, because the change only referred to it, plans the next change the plan or your rulings named, or asks you what happens to what remains.
 - **Discoveries.** What the agents noticed along the way becomes new work.
-- **Close.** A change you dropped is closed with your reason; one you sent back to shaping is closed too, its branch kept. A comment on the issue says what was decided and what has to happen first, and the item ends until it is ordered again.
+- **Close.** A change you dropped is closed with your reason; one you sent back to shaping is closed too, its branch kept. A comment on the issue says what was decided and what has to happen first, and the item ends until it is ordered again. An item with nothing to change ends here too: its issue gets the evidence and is closed.
 - **Order done.** When the last member of a work order is done, the order is reported: each member and how it ended. An issue the order came from gets the report and is closed; a PRD stays open for its verdict. Members that landed together on a branch of their own are proposed against the base branch as one change, which goes to the land gate.
 
 ## You

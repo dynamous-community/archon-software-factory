@@ -187,16 +187,26 @@ inputs:
 # `answers: { item: answers }` gives a stage every answer on its item, from every stage
 # that left asks there, oldest first, so a later stage holds to what was decided earlier.
 bindings:
-  # A work order from an operator: `archon trigger fire --config <this file> --inputs order.json`
-  # (or `--input key=... --input source=...` for one item with no file),
-  # where order.json holds `key` (the item's key), and `source`, `text`, `land_on`, `part_of`,
-  # `depends_on`; or, for an order of several items, `key`, `land_on` and `items`.
+  # A work order from an operator. One issue: `archon item order --url <issue url>`, which makes
+  # the key `order-on-label` makes, so an issue is one item by either route. Beside the URL an
+  # operator may say what the issue does not: more words, the landing branch, the larger item,
+  # what must land first. `items` and `members` name other items than the URL does, and `issue`
+  # and `ordered_by` are the label binding's, so an order by URL takes none of them.
+  # Anything else, work in no tracker or several items at once, is fired by hand:
+  # `archon trigger fire --binding <this file> --inputs order.json`, where order.json holds
+  # `key` (the item's key), and `source`, `text`, `land_on`, `part_of`, `depends_on`; or, for an
+  # order of several items, `key`, `land_on` and `items`.
   order:
     workflow: order
     resource: order
     capacity: 3
     overlap: queue
     item: { field: key }
+    order:
+      kind: issue
+      item: { field: subject.number, prefix: issue- }
+      inputs: { source: { event: subject.url } }
+      accepts: [text, land_on, part_of, depends_on]
   # A label is a work order too: adding the label `factory` to an issue orders that issue,
   # on its item `issue-<number>`. Add the generated binding to the GitHub source plugin's
   # bindings; the source receives the label by webhook or, with `observe`, reads it.
@@ -351,7 +361,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: close
-      outcome: [dropped, reshape, not_closed]
+      outcome: [dropped, reshape, not_closed, already_holds]
       linked: { kind: depends_on, holder: from }
     inputs:
       ended: { item: key }
@@ -628,6 +638,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
   # The rounds are used up and the check stage took one narrowed round itself (`narrowed`):
   # the builder fixes exactly what it named, then the checks run again. No start limit: the
@@ -644,6 +655,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
   stage-host-after-check:
     workflow: stage-host
@@ -674,6 +686,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
       next: host
   # A host round that found the change conflicting with its target, so CI cannot run, sends
@@ -691,6 +704,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
       next: host
   # A host round whose only red is stale generated files, each with a generator the
@@ -708,6 +722,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
       next: host
   stage-host-after-fix:
@@ -784,7 +799,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: landgate
-      outcome: land
+      outcome: [land, merged]
       checkout: ended-run
     inputs:
       item: { input: item }
@@ -808,6 +823,22 @@ bindings:
       answers: { item: answers }
       change: { result: /change }
       noticed: { result: /noticed }
+  # The change that came back to its builder is already merged: nothing is built, and the land
+  # stage records the merge and ends the item as any landing does.
+  land-after-build-merged:
+    workflow: land
+    resource: land
+    capacity: 1
+    overlap: queue
+    run_ended:
+      workflow: stage-build
+      outcome: merged
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      noticed: { result: /noticed }
   # `other` (the operator's own words) goes to the builder like a send-back: the builder
   # reads the answer and carries it out. Without this, an `other` answer starts nothing.
   stage-build-after-landgate-answers:
@@ -822,6 +853,7 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
+      change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
   # A change that no longer merges, or whose checks are red at land time, goes to the
@@ -839,6 +871,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
       next: host
   # The short way back. A change the land stage found behind its landing
@@ -859,6 +892,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      change: { result: /change }
       returned: { result: /returned }
       next: land
   catchup-after-build:
@@ -1030,6 +1064,7 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
+      change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
   # After the merge: the landed stage reads whether the branch is still sound
@@ -1102,7 +1137,7 @@ bindings:
       discoveries: { result: /noticed }
   # A work order whose members are all done. The order-done stage starts on every item a
   # member is part of, each time a member ends in a way that can finish it: its change
-  # landed, the close step dropped it or sent it back to shaping, or it was dropped while it waited or on its plan's ask. The engine does
+  # landed, the close step dropped it, sent it back to shaping or found nothing to change, or it was dropped while it waited or on its plan's ask. The engine does
   # not count the members: the stage reads the work order's state from its item, does
   # nothing while a member is open, and reports once when none is. It observes the item,
   # so a run that finds a member open shows nowhere. A member ended by hand
@@ -1125,7 +1160,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: close
-      outcome: [dropped, reshape]
+      outcome: [dropped, reshape, already_holds]
       linked: { kind: part_of, holder: to }
     inputs:
       member: { item: key }
@@ -1209,6 +1244,7 @@ bindings:
     inputs:
       item: { input: item }
       next: { input: next }
+      change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
   stage-host-after-build-as-is:
@@ -1250,6 +1286,7 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
+      change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
   stage-host-after-check-as-is:
@@ -1293,6 +1330,7 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
+      change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
   stage-build-after-host-one-more:
@@ -1307,6 +1345,7 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
+      change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
       next: host
@@ -1338,6 +1377,18 @@ bindings:
       item: { input: item }
       answers: { item: answers }
       sent_back: { result: "" }
+  # The builder showed that what the item asks for already holds: the close step says so on the
+  # issue, with the evidence, closes the issue and ends the item. No check runs and nobody is asked.
+  close-after-build-holds:
+    workflow: close
+    resource: close
+    capacity: 2
+    overlap: queue
+    run_ended:
+      workflow: stage-build
+      outcome: already_holds
+    inputs:
+      asked: { result: "" }
   # An operator's `drop` or `reshape` on any stage's ask starts the close step on the item.
   close-after-build-answers:
     workflow: close
