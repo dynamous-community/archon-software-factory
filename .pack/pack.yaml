@@ -659,14 +659,14 @@ bindings:
       answers: { item: answers }
       change: { result: /change }
   # What the host returns goes to the builder and then straight back to the host, because
-  # our own checks approved the change and do not run again for a host fix. Twice on an
-  # item since it was last planned, as for a check return; the host stage asks after that.
+  # our own checks approved the change and do not run again for a host fix. Three times on
+  # an item since it was last planned, as for a check return; the host stage asks after that.
   stage-build-after-host:
     workflow: stage-build
     resource: stage-build
     capacity: 5
     overlap: queue
-    limit: { starts: 2, reset_on: plan }
+    limit: { starts: 3, reset_on: plan }
     run_ended:
       workflow: stage-host
       outcome: return
