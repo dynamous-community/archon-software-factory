@@ -68,7 +68,9 @@ planned; the third that would return the change asks instead (`archon workflow r
 <key>` shows the limits), unless, in the check stage, one narrowed round of named small fixes
 settles it: the stage takes that round itself once (it ends `narrowed`) and asks after that. After one `send-back`,
 `one-more-round` or narrowed round on top of those, prefer
-`replan`, a split, or the person's ruling over another round.
+`replan`, a split, or the person's ruling over another round. When the change works and only a small
+problem is left, one that is no worse than before and stops nobody, prefer `take-as-is` with that
+problem filed as follow-up work.
 
 A check returns a change only for a finding inside the item or caused by the change; what
 is beside the item goes to discoveries. When a change grew across rounds and is returned
