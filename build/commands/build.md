@@ -28,6 +28,8 @@ When it returns findings, ask first of each one whether the thing it is about ne
 
 The build policy is what this project's maintainers hold the code of a change to. Read the pack's default at `$PACK_DIR/policy/build.md`. Then read the project's own at `$INPUTS.build_policy`, when one is named there. Where they differ, the project's wins.
 
+The test policy is what the test check will hold this change's tests to. Read it now, so the first round is not spent on it: the pack's default at `$PACK_DIR/policy/tests.md`, then the project's own at `$INPUTS.test_policy`, when one is named there. Where they differ, the project's wins. Write only tests that meet it, also where the plan names one that does not, and say in your notes which you left out.
+
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
 
 You are in your own checkout of the project, on your own branch. Commit your work there. Never switch to another branch in this checkout or create one: the next stage starts from this checkout and refuses it when it is not on the branch you were given.

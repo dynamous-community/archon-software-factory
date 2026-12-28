@@ -10,7 +10,8 @@
 // Inputs: `change`, where the change is proposed; `combined`, the combined node's result;
 // `decided`, the land agent's result, with the merge `method`.
 // Outcomes: `landed` (with the landed commit); `waiting`, the change was a draft and was taken
-// out of draft, so its checks run first; `moved`, the landing branch moved past the
+// out of draft, so its checks run first (a host that starts none has nothing to wait for: the
+// change then merges on the combined tree that passed); `moved`, the landing branch moved past the
 // checked base and nothing was merged; `stop`, nothing checked the change, or the forge
 // refused or could not confirm the merge, with what it said and, for a refusal, its typed
 // kind in `refusal`.
@@ -22,6 +23,7 @@
 // result and never fails the landing. A change closed without merging keeps its branch.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { emit, forge, ForgeError, HostCommandError, input } from 'archon:script';
+import { checksOnceStarted, started } from '../../.shared/branch-checks.ts';
 
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const change = input('change').trim();
@@ -42,13 +44,6 @@ function land() {
       said: `Nothing was merged: the combined-tree check ended \`${combined.result ?? 'unread'}\`, and a change merges only when it passed or the host has checks at its head.` };
   // Only a checked tree pins the base: with no combined-tree command there is nothing to pin.
   const checked = combined.result === 'passed';
-  if (checked) {
-    const line = execFileSync('git', ['ls-remote', 'origin', `refs/heads/${onto}`], { encoding: 'utf8' }).trim();
-    const now = line.split(/\s+/)[0] ?? '';
-    if (now !== combined.base)
-      return { outcome: 'moved', onto, base: combined.base, now, head, landed: '', onto_checked: false, branch_deleted: false,
-        said: `The landing branch ${onto} moved from ${combined.base} to ${now || '(unread)'} after the combined tree was checked. Nothing was merged; it goes the short way back through catch-up, and the land stage checks the tree on the new base.` };
-  }
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') throw new Error(`merge: ${change} names no pull request on the forge`);
   const ref = { repo: where.repo, number: where.subject.number };
@@ -56,10 +51,21 @@ function land() {
   // The land stage owns leaving draft. A draft's checks may never have run (CI often skips
   // drafts), so it is taken out of draft here and the stage waits for the checks that starts,
   // instead of merging what nothing ran on. `land-after-checks` starts it again when they settle.
+  // On a host that starts none, nothing would ever settle: it goes on only when the combined
+  // tree passed the project's own command, and that is then what checked it.
   if (forge('pr.view', { selector: { kind: 'number', ref } })?.pr.is_draft === true) {
     forge('pr.ready', { ref });
-    return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
-      said: 'The change was cleared to land but was still a draft, so it was taken out of draft. Its checks run now, and the land stage starts again when they settle.' };
+    if (!checked || started(checksOnceStarted(ref, head)))
+      return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
+        said: 'The change was cleared to land but was still a draft, so it was taken out of draft. Its checks run now, and the land stage starts again when they settle.' };
+  }
+  // Read last, right before the merge: the draft step above can take minutes.
+  if (checked) {
+    const line = execFileSync('git', ['ls-remote', 'origin', `refs/heads/${onto}`], { encoding: 'utf8' }).trim();
+    const now = line.split(/\s+/)[0] ?? '';
+    if (now !== combined.base)
+      return { outcome: 'moved', onto, base: combined.base, now, head, landed: '', onto_checked: false, branch_deleted: false,
+        said: `The landing branch ${onto} moved from ${combined.base} to ${now || '(unread)'} after the combined tree was checked. Nothing was merged; it goes the short way back through catch-up, and the land stage checks the tree on the new base.` };
   }
   let merged;
   try {

@@ -19,6 +19,12 @@ const parse = (name: string) => { try { return JSON.parse(input(name) || 'null')
 // progress: the run it waited on was replaced by a newer push, which a new run proves.
 const runs = parse('runs');
 const waitAt = String(runs?.wait_at ?? '');
+// Checks that never start on this branch have nothing to wait for, whatever the policy names.
+if (f.outcome === 'waiting' && runs?.never_checked) {
+  f.outcome = 'none';
+  f.would = 'nothing';
+  f.why = `Nothing checks ${runs.branch} after a landing: no check ran at the merge or at the commits before it, as on a project whose CI runs only on pull requests. The land policy names checks that never start there. ${f.why}`;
+}
 const earlier = parse('earlier');
 const waitedBefore = earlier?.outcome === 'waiting' && (earlier?.waits ?? []).some((wait: { about?: string }) => wait.about === waitAt);
 const waited = f.outcome === 'waiting' && !waitedBefore ? checksWait(input('change').trim(), { revision: waitAt }) : { waits: [], why: '' };

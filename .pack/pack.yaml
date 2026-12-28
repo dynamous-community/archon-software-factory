@@ -88,6 +88,28 @@ inputs:
       change the policy lets land starts the land stage with no ask. In both, an
       operator's earlier answer `land` that still covers the change is carried out
       once without a second ask (the README's "A ruling is not asked again").
+  review_bar:
+    type: enum
+    values: [full, critical]
+    default: full
+    description: >-
+      Which findings send a change back to its builder. `full` (the default): every finding.
+      `critical`: only one where the item's outcome does not work or does not arrive,
+      something people use today breaks, or data, access or a secret is at risk. Everything
+      else is still reported on the change, at the top, and filed as follow-up work once it
+      lands. For a trial or a prototype where a first result matters more than a complete one.
+      In both, each finding says how severe it is, and the metric `sf.round_only_normal`
+      counts the rounds `critical` would have let through.
+  same_files:
+    type: enum
+    values: [parallel, in_order]
+    default: parallel
+    description: >-
+      How members of one work order that would change the same files are built. `parallel`
+      (the default): side by side; the one that lands second is brought up to date. `in_order`:
+      one after the other, so the second is built on the first. That avoids conflicts and
+      costs waiting, also while the first waits on you. Worth it where many changes meet in the
+      same few files.
   shadows:
     type: enum
     values: ["off", "on"]

@@ -125,6 +125,7 @@ nodes:
       answers: $INPUTS.answers
       before: $INPUTS.returned
       build_policy: $INPUTS.build_policy
+      test_policy: $INPUTS.test_policy
 
   # A builder that ends `replan` sends the item back to planning by itself, once on an item
   # (the limit of the `replan-after-build` binding). After that it ends in an ask.

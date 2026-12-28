@@ -3,6 +3,8 @@
     "sf.ended_ready": "Changes that reached the land gate",
     "sf.round_findings": "Findings the checks sent back",
     "sf.round_notes": "Notes the checks left",
+    "sf.round_only_normal": "Check rounds returned with no critical finding",
+    "sf.round_let_through": "Findings the review bar let through",
     "sf.review_rounds": "Check round number at each ending",
     "sf.landgate_would_land": "Changes the land policy would have landed without asking",
     "sf.link_would_wait": "Items that would have waited on work outside their order",

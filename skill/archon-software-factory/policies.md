@@ -29,6 +29,10 @@ Suggest a change, never make it unasked. Suggest it when you see:
   a path that never matters. Offer a land policy line for it, and say the land gate stays in
   shadow (`land_gate: shadow`) until its recorded judgments have matched the person's answers
   for a while; `land_gate: policy` lets it act.
+- **"This is too slow" on a trial or a prototype.** Offer `review_bar: critical`: only critical
+  findings send a change back, and the rest is on the report and filed as follow-up. Say how many
+  rounds it would have saved (`archon metrics sf.round_only_normal`), and offer to turn it off
+  again when the project gets real users.
 - **A document the person points to** ("we have a guide for that") that no policy names.
 
 ## How to suggest it

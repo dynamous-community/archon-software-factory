@@ -28,6 +28,10 @@ inputs:
     default: ""
     description: The pack setting of the same name, declared here so a workflow that includes this stage can pass it through.
 
+  review_bar:
+    default: full
+    description: The pack setting of the same name, passed by the check stage. `full` returns the change for every finding; `critical` only for a critical one.
+
 returns: { node: verdict, outcome: outcome }
 
 nodes:
@@ -57,9 +61,10 @@ nodes:
               line: { type: integer, description: 'The line in that file, on the changed side. 0 when the report names none.' }
               evidence: { type: string }
               cost_to_leave: { type: string }
+              severity: { type: string, enum: [critical, normal], description: 'critical: the outcome of the item does not work or does not arrive, something people use today breaks, or severe harm. normal: everything else.' }
               met_in: { type: string, description: 'For a regression, as the review policy describes them and as the report names it: where its case occurs, both places of a seam, or the severe harm. `not said` when the report does not say: it stays a finding. When the report looked and found none of these, it is a note. Empty when it is not a regression.' }
               reported_by: { type: array, items: { type: string }, description: 'Every check that reported it.' }
-            required: [kind, against, what, where, path, line, evidence, cost_to_leave, met_in, reported_by]
+            required: [kind, against, what, where, path, line, evidence, cost_to_leave, severity, met_in, reported_by]
         notes:
           type: array
           description: 'Real and on the record, and not a reason to return the change. Trial from 2026-11-17.'
@@ -74,8 +79,9 @@ nodes:
               line: { type: integer, description: 'As on a finding.' }
               evidence: { type: string }
               why_a_note: { type: string, description: 'Which line of the review policy makes this a note and not a finding.' }
+              let_through: { type: boolean, description: 'True only for a finding that the review bar `critical` turned into a note.' }
               reported_by: { type: array, items: { type: string } }
-            required: [kind, what, where, path, line, evidence, why_a_note, reported_by]
+            required: [kind, what, where, path, line, evidence, why_a_note, let_through, reported_by]
         disagreements:
           type: array
           items: { type: string }

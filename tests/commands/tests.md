@@ -42,7 +42,7 @@ The builder names one proof for each acceptance line of the item, in the change'
 
 $INPUTS.description
 
-Judge each proof against its line. A test named as the proof proves it when breaking the line makes that test fail; a type or an existing test proves it when it refuses the break; a command proves it when what it showed is the line holding; `not provable here` holds when its reason is true. A line about documentation or wording, and a line a type enforces, needs no new test. Ask for a new test only for a line whose proof does not prove it, or has none, and where you broke the line and nothing failed: the behaviour could regress unnoticed. Go through every acceptance line once, in this round, and report all such lines together. The test policy says what else is only a note.
+Judge each proof against its line. A test named as the proof proves it when breaking the line makes that test fail; a type or an existing test proves it when it refuses the break; a command proves it when what it showed is the line holding; `not provable here` holds when its reason is true. A line about documentation or wording, and a line a type enforces, needs no new test. Ask for a new test only for a line whose proof does not prove it, or has none, and where you broke the line and nothing failed: the behaviour could regress unnoticed. Go through every acceptance line once, in the first round, and report all such lines together. In a later round an unproven line is a note, except where the test policy says it still returns the change. The test policy says what else is only a note.
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, what we expect in one, and what happens after.
 

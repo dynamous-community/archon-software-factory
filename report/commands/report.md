@@ -41,11 +41,12 @@ A maintainer should find in it, in this order and only when there is something t
 - A heading that says where the change stands: `## Factory report: ` and then, in a few words, the round and its result, or how delivery ended (our checks approve and the project's own checks are next, ready for a maintainer, returned with findings open, waiting for the project's checks, needs a different approach, a decision is needed).
 - When an operator must decide something: the questions, first, so they are not missed.
 - The verdict's summary.
+- When the verdict has notes with `let_through` true: what the project's review bar let through, above every fold and under a heading of its own that says how many. Each with where it is and what it costs to leave. They did not return the change only because the project set `review_bar: critical`, so whoever lands it must see them.
 - The rounds so far, as a table: round, the commit it checked (when named), result, how many things to change, how many notes, and what the builder did before that round. Keep the earlier rows as they are and add this round. The next round reads this table to know what changed since.
 - What must still change: where, what, and what it costs to leave. Put the evidence for each in a folded `<details>` block, and where a check left a link to an image there, embed it as an image.
 - What earlier rounds returned, folded, so a reader can see what was already fixed.
 - What the item asks for, line by line: met, not met or not checked, and whether that was run or read. How each was checked goes in a folded block.
-- Notes that do not hold the change.
+- The other notes, which do not hold the change.
 - What the project's own checks and reviews said, once the host round has run.
 
 Write it plainly and keep it short above the folds. Do not copy a finding's evidence into a table cell. When you were given no verdict, change only the heading, the questions and the host line, and leave the rest of the report as it stands, except a sentence the ending has made untrue.

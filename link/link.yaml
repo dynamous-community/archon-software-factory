@@ -124,7 +124,7 @@ nodes:
         would_wait: { type: array, items: { type: string }, description: 'The items outside the work order this item cannot be built before, which you did not wait on. Empty when none.' }
         would_follow:
           type: array
-          description: 'Shadow. The other members of the work order that would change the same files as this item and whose key sorts before its key, so they would be built first. Nothing waits on them. Empty when none.'
+          description: 'The other members of the work order that would change the same files as this item and whose key sorts before its key, so they would be built first. A shadow unless the `same_files` setting is `in_order`. Empty when none.'
           items:
             type: object
             additionalProperties: false
@@ -148,14 +148,31 @@ nodes:
       given: $given.output
       last: $link.output
     script: |
-      import { emit, input } from 'archon:script';
+      import { emit, input, item } from 'archon:script';
       const given = JSON.parse(input('given'));
       const last = JSON.parse(input('last'));
       // `place` starts plan, and an answer starts this stage again, which would place the
       // item a second time. So an item placed with a decision still open waits for it.
       const outcome = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
+      // Members are linked side by side, so two can each record a wait on the other after both
+      // looked. Neither would ever start, so this asks instead of waiting silently.
+      const waits = (item()?.links ?? []).filter(l => l.kind === 'depends_on' && !l.ended);
+      const to = (direction: string) => waits.filter(l => l.direction === direction).map(l => l.other.key);
+      const both = outcome === 'waiting' ? to('outgoing').filter(key => to('incoming').includes(key)) : [];
+      const forFiles = both.length > 0 && both.every(key => (last.would_follow ?? []).some(f => f.key === key));
+      const asks = both.length && !(last.asks ?? []).length ? [{
+        question: `This item and ${both.join(', ')} wait on each other, so neither starts. Should this one be built now?`,
+        context: forFiles
+          ? 'This item waits only because both would change the same files. Built now, whichever lands second is brought up to date.'
+          : `Why this item waits: ${(last.links ?? []).filter(l => both.includes(l.to)).map(l => l.why).join(' ') || last.summary}`,
+        recommendation: forFiles
+          ? { option: 'start-anyway', why: 'Its wait only saves a conflict, and the other item needs more than that from this one or waits for the same reason.' }
+          : { option: null, why: 'Both waits are recorded as real dependencies, so which one is wrong needs someone who knows the work.' },
+        artifacts: [],
+      }] : last.asks ?? [];
       emit({
         ...last,
+        asks,
         outcome,
         item: given.item,
         metrics: [
@@ -172,7 +189,7 @@ nodes:
         links: { type: array, description: 'Every relation the stage found, and whether it is recorded.' }
         waits_on: { type: array, description: 'The keys of the items this one waits on.' }
         would_wait: { type: array, description: 'Shadow: the items outside the work order this item cannot be built before. Nothing waits on them.' }
-        would_follow: { type: array, description: 'Shadow: the members of the work order that would change the same files and would be built before this one, with the files and why. Nothing waits on them.' }
+        would_follow: { type: array, description: 'The members of the work order that would change the same files and would be built before this one, with the files and why. Nothing waits on them unless the `same_files` setting is `in_order`; then `waits_on` holds those still on their way.' }
       required: [outcome, item, links, waits_on, would_wait, would_follow]
 
   # An operator dropped the item: its issue says why. The run ends the item only when it

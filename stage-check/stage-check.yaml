@@ -230,6 +230,7 @@ nodes:
       sizes: $sizes.output
       earlier_rounds: $INPUTS.earlier_rounds
       review_policy: $INPUTS.review_policy
+      review_bar: $INPUTS.review_bar
       reports: |
         $reports.output
 

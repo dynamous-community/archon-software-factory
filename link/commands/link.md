@@ -68,12 +68,20 @@ For each other member of the work order, judge whether its change and this item'
 
 Of two such members, the one whose key sorts first as plain text is built first, so two members never wait on each other. Name in `would_follow` each such member whose key sorts before this item's key, with the files and why. A member whose key sorts after this one's is not named here; it names this one.
 
-This is a shadow. It is recorded to be compared with the conflicts that then happen, and nothing acts on it: do not record a link for it, do not wait on it, and do not let it change your outcome.
+The project's `same_files` setting is `$INPUTS.same_files`.
+
+With `parallel`, this is a shadow. It is recorded to be compared with the conflicts that then happen, and nothing acts on it: do not record a link for it, do not wait on it, and do not let it change your outcome.
+
+With `in_order`, this item waits for each member in `would_follow` that is still on its way: record `depends_on` to it, put it in `waits_on` and end `waiting`. This wait only saves a conflict, so it is weaker than a blocking dependency:
+
+- Do not wait on a member that needs this item first: one with an active `depends_on` link to it, straight or through other items, or whose own text says it builds on what this item adds. Two items that wait on each other never start.
+- When that member landed, or ended without landing, or was never ordered, end your link to it and go on. Leave no ask: this item can be built without it.
+- After an operator's `start-anyway`, do not wait on it again.
 
 ## End in one outcome
 
 - **place**: it can be built now. Plan starts. It leaves no ask: an item with a decision still open is `waiting` or `fold`, and goes on when the answer is in.
-- **waiting**: it holds a recorded `depends_on` to each item in `waits_on`, and each is still on its way. With an open ask about one that will not land, it is `waiting` too.
+- **waiting**: it holds a recorded `depends_on` to each item in `waits_on`, and each is still on its way. With `same_files` set to `in_order` that includes the members it follows. With an open ask about one that will not land, it is `waiting` too.
 - **fold**: it overlaps another item or is a part of one, and should not be planned as it is. Leave the ask.
 - **dropped**: an operator dropped it.
 - **none**: you were started because `$INPUTS.ended` ended, and this item was not waiting: its last run of this stage did not end `waiting`. Change nothing.

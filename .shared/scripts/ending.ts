@@ -178,6 +178,10 @@ emit({
       count('sf.review_rounds', 'rounds', round),
       { ...count('sf.round_findings', 'findings', (last.findings ?? []).length), subject: `${change}#round-${round}` },
       { ...count('sf.round_notes', 'notes', (last.notes ?? []).length), subject: `${change}#round-${round}` },
+      // What the `review_bar` setting does, or would do: whether this round returned the change
+      // with no critical finding, so `critical` would have let it through, and how many it did.
+      { ...count('sf.round_only_normal', 'rounds', said === 'return' && !(last.findings ?? []).some((f: { severity?: string }) => f.severity !== 'normal') ? 1 : 0), subject: `${change}#round-${round}` },
+      { ...count('sf.round_let_through', 'notes', (last.notes ?? []).filter((n: { let_through?: boolean }) => n.let_through).length), subject: `${change}#round-${round}` },
     ] : []),
   ],
 });

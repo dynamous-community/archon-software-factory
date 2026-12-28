@@ -185,7 +185,8 @@ Runs that started before the update finish on the pack revision they started wit
   an operator, by hand, by label, or by approving a drain's list.
 - The link stage waits only on a member of the item's work order or on what its order
   states; an outside item it names as `would_wait` and does not wait on. A member on the
-  same files as another it names as `would_follow` (shadow) and does not wait on.
+  same files as another it names as `would_follow`, and waits on only when the project sets
+  `same_files: in_order`.
 - A waiting item is told when what it waits on ends, not when it only sits.
 - A work order is reported once, when its last member is done (`order-done`; the report is in
   that run's result and a notice). A member ended by hand starts no report: start
