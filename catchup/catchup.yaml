@@ -90,7 +90,7 @@ nodes:
     mutates_checkout: false
     with:
       same: $same.output
-      checks: $checks.output
+      checks: { from: $checks.output, if_skipped: "" }
       change: $INPUTS.change
       landing: $INPUTS.landing
     script: hand-on

@@ -148,7 +148,7 @@ nodes:
     mutates_checkout: false
     with:
       read: $read.output
-      report: $report.output
+      report: { from: $report.output, if_skipped: "" }
     script: |
       import { emit, input, notice } from 'archon:script';
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };

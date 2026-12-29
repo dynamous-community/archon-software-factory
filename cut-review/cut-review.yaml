@@ -78,7 +78,7 @@ nodes:
     runtime: bun
     mutates_checkout: false
     with:
-      review: $review.output
+      review: { from: $review.output, if_skipped: "" }
       shadows: $INPUTS.shadows
     script: |
       import { emit, input, item } from 'archon:script';
