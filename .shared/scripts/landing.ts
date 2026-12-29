@@ -20,6 +20,7 @@
 // that is merged by then asks nobody. The gate ends `merged`, which starts the land stage, and
 // the land stage ends `landed`.
 import { emit, input } from 'archon:script';
+import { REGENERATE_IN_MERGE } from '../bring-up-to-date.ts';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
 import { checksWait, elsewhere } from '../checks-wait.ts';
 import { type Merged, readMerged } from '../merged.ts';
@@ -172,11 +173,11 @@ emit({
   returned: ['land', 'merged', 'landed', 'moved'].includes(outcome) ? '' : outcome === 'behind' && combinedFailed ? [
     `The change is proposed at ${change}`,
     `It was approved, but merged into its landing branch as it is now, the tree fails the project's combined-tree check:\n\n${said}`,
-    'Merge the landing branch into the change\'s branch, then fix what the check shows, and nothing more. Do not rebase and do not force-push. Commit and push it to where the change is proposed. The change then goes through the host round and the land gate again, because it changed.',
+    `Merge the landing branch into the change's branch, then fix what the check shows, and nothing more. ${REGENERATE_IN_MERGE} Do not rebase and do not force-push. Commit and push it to where the change is proposed. The change then goes through the host round and the land gate again, because it changed.`,
   ].join('\n\n') : outcome === 'behind' ? [
     `The change is proposed at ${change}`,
     `It was approved and is sound, but its landing branch moved and it no longer merges:\n\n${said}`,
-    'Merge the landing branch into the change\'s branch and resolve the conflicts. Change nothing else: what was approved is the change as it is, and anything more sends it through the host round and the land gate again. Do not rebase and do not force-push. Commit the merge and push it to where the change is proposed.',
+    `Merge the landing branch into the change's branch and resolve the conflicts. ${REGENERATE_IN_MERGE} Change nothing else: what was approved is the change as it is, and anything more sends it through the host round and the land gate again. Do not rebase and do not force-push. Commit the merge and push it to where the change is proposed.`,
   ].join('\n\n') : [
     `The change is proposed at ${change}`,
     gate ? `The land gate asked an operator, who sent it back. What the gate said:\n\n${said}` : `It did not land:\n\n${said}`,
