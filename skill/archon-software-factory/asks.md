@@ -94,6 +94,10 @@ is not at the approved commit. The ask lists the new and the missing commits wit
 authors. Read them first: `land` merges the pull request as it is now, `send-back` has the
 builder put back or take out what you name.
 
+An ask of the land gate can propose a "Landing order": changes that land before this one.
+`land` accepts it, and the item is held until they have merged. To land it sooner, withdraw
+that hold by its set id (`archon hold list`).
+
 `land` can carry a condition in its text, also on a run at another commit that has the change
 in it. Name the run's branch or commit:
 

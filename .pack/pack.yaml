@@ -1024,6 +1024,8 @@ bindings:
   # the workflow whose end fires it, so the change goes to catch-up: when it is still what was
   # approved and green, that starts the land stage, which checks the tree on the new base.
   # Otherwise it goes the long way, and the gate asks about what was never approved.
+  # `later`: the operator accepted that others land first. The land stage put a hold on the
+  # item until they have merged, and that hold keeps this start back.
   catchup-after-land-moved:
     workflow: catchup
     resource: stage-host
@@ -1031,7 +1033,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: land
-      outcome: moved
+      outcome: [moved, later]
       checkout: ended-run
     inputs:
       item: { input: item }

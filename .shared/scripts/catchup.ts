@@ -7,7 +7,7 @@
 //
 // "Before" is the commit the approval covers, as the land stage's last run on this item
 // recorded it. When that run ended `moved` (the landing branch moved after its combined-tree check,
-// and nothing was merged), no builder ran: an unchanged head is the approved change, and
+// and nothing was merged) or `later` (it waited for others to land first), no builder ran: an unchanged head is the approved change, and
 // goes back to the land stage. After `behind`, a builder was to bring the change up to date,
 // so an unchanged head means it pushed nothing, and the change goes the long way.
 //
@@ -32,7 +32,7 @@ const onto = input('onto').trim();
 const tip = landingTip(onto);
 const landing = JSON.parse(input('landing') || 'null');
 const before = String(landing?.approved ?? '');
-const moved = landing?.outcome === 'moved';
+const moved = landing?.outcome === 'moved' || landing?.outcome === 'later';
 if (moved && change) takeIn();
 const after = git('rev-parse', 'HEAD');
 
