@@ -333,7 +333,7 @@ Except for plan and split, a stage's options are declared in its workflow (`retu
 | `replan` | Plan, then delivery. |
 | `fix` | On an ask of the check after a merge: the check runs again and orders its work order as a new item, `<key>-fix-<n>`, linked to the landed one. `dismiss` leaves it. |
 | `continue` | On an ask of the work-left check: plan, on the same item, with what remains of its open issue and your answer, then delivery. `leave` changes nothing and the issue stays open. |
-| `take-as-is` | After a build or check ask: the host round, on the change as it is. After a host ask: the land gate. |
+| `take-as-is` | After a build ask: the checks, on the change as it is. After a check ask: the host round. After a host ask: the land gate. |
 | `land` | The land stage, which merges the change when it still merges, its checks are green and the tree it would land passes the land policy's combined-tree check. |
 | `drop` | The close step: the change is closed without merging, with your answer written on it. A comment on the issue says what was decided and why, and the item ends. The issue stays open. On a link ask there is no change yet: the link stage writes the comment and ends `dropped`. A plan's ask has options the planner wrote, so no fixed one starts the close step: say in your answer that the item is to be dropped, and the plan stage writes the comment and ends `dropped`, which ends the item. |
 | `wait` | The link stage, which ends `waiting` again. The item goes on when what it waits on lands. |

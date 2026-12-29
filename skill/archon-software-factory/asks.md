@@ -50,7 +50,7 @@ choice in `--text`.
 | `send-back` | The same builder, in its checkout, with your text. Then the checks again. |
 | `one-more-round` | The builder with what was returned, then one more check round (check ask) or host read (host ask). That round returns it only for a real defect, and asks again; anything smaller is left as follow-up and the change goes on. |
 | `replan` | Plan, with your text, then delivery again. Use it when the approach is wrong, or the change should be cut differently. |
-| `take-as-is` | After a build or check ask: the host round on the change as it is. After a host ask: the land gate. |
+| `take-as-is` | After a build ask: the checks, on the change as it is. After a check ask: the host round. After a host ask: the land gate. |
 | `land` | The land stage. It merges only when the change still merges, its checks are green and the combined tree passes the land policy's check. |
 | `wait` | On a link ask: the item keeps waiting, and goes on when what it waits on lands. |
 | `build` | On a triage ask: the item is built as it stands; the link stage starts, then plan. |

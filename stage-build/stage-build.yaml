@@ -44,8 +44,8 @@ returns:
       cost: The work so far may be discarded.
     - id: take-as-is
       label: taken as it is
-      does: The change goes on to the host round as it is.
-      cost: What the builder left open stays open.
+      does: The builder does not run again. The checks look at the change as it is, with your answer.
+      cost: One check round. What the builder left open stays open.
     - id: drop
       label: dropped by you
       does: The change is closed without merging and the item ends here. Your answer is written on the change as the reason.
