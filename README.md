@@ -939,6 +939,8 @@ A change can be approved and then fall behind: another change lands first, and t
 
 After `moved` no builder runs: catch-up starts at once, finds the head the land stage read, and counts it as the same change, so a green change goes straight back to the land stage.
 
+**A condition in your answer.** `land` with a condition in its text, such as "Once the full Windows run on tmp/win-8610 is green", merges only when that holds. The run may be at another commit than the pull request's head, such as a branch with the landing branch merged in, when that commit contains the head. While it runs, the land stage ends `waiting` with a wait at that commit ([CI waits](#ci-waits)) and starts again when its checks have finished. A run that failed because of the change returns it to the builder; one that was cancelled, does not exist or does not contain the change is an ask. When a run never finishes, its wait is listed as overdue.
+
 **Only the approved commit lands.** The land stage works in the checkout whose commit was approved. When the pull request is at another commit, nothing is checked or merged: the stage ends `moved`, and catch-up puts the checkout at the pull request's commit and reads what is between the two.
 
 - Only merges of the landing branch, each made by git itself, as the host's "Update branch" button makes them: still the approved change. It goes back to the land stage when its checks are green, and nobody is asked.

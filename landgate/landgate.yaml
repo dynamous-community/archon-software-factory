@@ -237,6 +237,7 @@ nodes:
       merged: ""    # land stage only
       combined: ""  # land stage only
       held: ""      # land stage only
+      landing: ""   # land stage only
       already: ""   # land stage only
     output_format:
       type: object

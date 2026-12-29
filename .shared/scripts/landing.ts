@@ -4,7 +4,7 @@
 // `returns.options`. The merge and the landing branch are recorded on the item by the
 // engine, when the land stage's `archon forge pr.merge` is applied.
 //
-// Inputs: `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
+// Inputs: `landing`, land only, what the last land run on the item ended with; `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
 // where the change is proposed; `delivered`, gate only, what the host round ended with; `land_gate`, gate only, the pack
 // setting of that name; `unchecked`, gate only, the commits on the head no approving check
 // read (unchecked.ts); `ruling`, gate only, the operator's last answer on landing and whether it
@@ -21,7 +21,7 @@
 // the land stage ends `landed`.
 import { emit, input } from 'archon:script';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
-import { checksWait } from '../checks-wait.ts';
+import { checksWait, elsewhere } from '../checks-wait.ts';
 import { type Merged, readMerged } from '../merged.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
@@ -70,7 +70,11 @@ const BRANCH_WAIT_MINUTES = 24 * 60;
 // names no head to wait at, it asks with what the forge said instead of waiting on nothing.
 // The land agent ends `waiting` on running checks; the merge step ends it after taking a
 // cleared draft out of draft, which starts the checks a draft skipped.
-const waited = !gate && !isHeld && String(merged?.outcome ?? last.outcome ?? '') === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+// An answer can name a run at another commit (`wait_at`), such as a branch with the landing branch
+// merged in. A second wait at the same commit in a row asks: its checks had settled.
+const waitAt = merged ? '' : String(last.wait_at ?? '').trim();
+const waiting = !gate && !isHeld && String(merged?.outcome ?? last.outcome ?? '') === 'waiting';
+const waited = !waiting ? { waits: [], why: '' } : waitAt ? waitElsewhere(waitAt) : checksWait(change, 'head');
 const waits = isHeld
   ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
@@ -185,6 +189,13 @@ emit({
   ...(gate ? { would, shadow, ruled: carried, ...gateMetrics() } : {}),
   asks: withComplexity(asks, complexity),
 });
+
+function waitElsewhere(commit: string) {
+  const before = parse('landing');
+  const again = before?.outcome === 'waiting' && (before.waits ?? []).some((wait: { about?: unknown }) => wait.about === commit);
+  const why = again ? `The checks at ${commit} had settled, and the land stage still read them as running.` : elsewhere(commit, readHead);
+  return why ? { waits: [], why } : checksWait(change, { revision: commit });
+}
 
 // Gate only. `sf.landgate_ruling_carried`, when an earlier ruling covered the commits (or did once
 // its hand resolutions were judged): 1 when

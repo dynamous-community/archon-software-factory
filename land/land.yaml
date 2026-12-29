@@ -226,11 +226,12 @@ nodes:
         from: { type: string, description: 'The commit the landing branch pointed at when you started.' }
         to: { type: string, description: 'The commit it points at now: on a host, the commit the change landed as. Empty unless landed.' }
         checked: { type: string, description: 'On a host: the state of its checks at the head commit you merged, and what the combined-tree check showed. With no host: the combined-tree check and what it showed.' }
+        wait_at: { type: string, description: 'The full commit id of a run the operator''s answer waits for, when that run is at another commit than the change''s head: with waiting, where it still runs; with merge, where you read that it passed. Empty otherwise.' }
         returned: { type: string, description: 'With returned: what a builder needs to fix. With behind: what it conflicts with on the landing branch. Empty otherwise.' }
         stop: { type: string, description: 'With stop: what prevents landing, and what you recommend. Empty otherwise.' }
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything whoever works on this project next needs from you that has no field here. Write it to them.' }
-      required: [outcome, method, summary, landing_branch, from, to, checked, returned, stop, notes, for_next]
+      required: [outcome, method, summary, landing_branch, from, to, checked, wait_at, returned, stop, notes, for_next]
 
   # On a host the agent decides and this merges: right before the merge it re-reads the
   # landing branch, and merges only onto the base the combined tree was checked on. A branch
@@ -281,6 +282,7 @@ nodes:
       already: $already.output
       change: $INPUTS.change
       onto: $onto.output
+      landing: $INPUTS.landing
       noticed: $INPUTS.noticed
       delivered: ""   # gate only
       land_gate: ""   # gate only
