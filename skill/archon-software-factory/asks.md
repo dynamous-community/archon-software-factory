@@ -66,9 +66,10 @@ your words. `archon workflow answer` prints what it started, or that nothing sta
 Without an answer an item gets three check rounds and three host reads since it was last
 planned; the third that would return the change asks instead (`archon workflow runs --item
 <key>` shows the limits), unless, in the check stage, one narrowed round of named small fixes
-settles it: the stage takes that round itself once (it ends `narrowed`) and asks after that. After one `send-back`,
-`one-more-round` or narrowed round on top of those, prefer
-`replan`, a split, or the person's ruling over another round.
+settles it: the stage takes that round itself once (it ends `narrowed`) and asks after that. After that, another
+round is right while the main thing works and what is left is an ordinary small fix. When the main
+thing still does not work, or something wrong underneath keeps producing findings, prefer
+`replan`, a split, or the person's ruling.
 
 A check returns a change only for a finding inside the item or caused by the change; what
 is beside the item goes to discoveries. When a change grew across rounds and is returned
