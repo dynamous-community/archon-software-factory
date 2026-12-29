@@ -1019,10 +1019,11 @@ bindings:
       item: { input: item }
       change: { input: change }
   # A land run that ends `stop` or `ask` leaves an ask with the same three options.
-  # The landing branch moved after the combined tree was checked, so the merge node merged
-  # nothing. The engine refuses a binding that starts the workflow whose end fires it, so the
-  # change goes the short way back: catch-up finds it unchanged and green, and starts the land
-  # stage, which checks the tree on the new base.
+  # The landing branch moved after the combined tree was checked, or the change on the host is
+  # not at the approved commit, so nothing was merged. The engine refuses a binding that starts
+  # the workflow whose end fires it, so the change goes to catch-up: when it is still what was
+  # approved and green, that starts the land stage, which checks the tree on the new base.
+  # Otherwise it goes the long way, and the gate asks about what was never approved.
   catchup-after-land-moved:
     workflow: catchup
     resource: stage-host

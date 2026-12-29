@@ -11,8 +11,9 @@
 // covers the head (landgate/scripts/ruling.ts); `noticed`, land only, what the checks noticed, carried to the
 // discoveries drain that starts when the change has landed; `merged`, land only, what the
 // merge node did when the agent decided to merge on a host, whose outcome then replaces the
-// agent's `merge`; `combined`, land only, the combined-tree check, so a change that is behind
-// because that check failed is told to fix what it showed; `held`, land only, the read of the
+// agent's `merge`; `combined`, land only, the combined-tree check: `pushed` ends
+// the stage `moved`, and a change that is behind because that check failed is told to fix what it
+// showed; `held`, land only, the read of the
 // landing branch, which ends the stage `held`, waiting on the branch, while it is red; `onto`, the
 // landing branch, and `already`, land only, the read of whether the change was merged before the
 // stage began. An ending that would ask reads that again first (`.shared/merged.ts`): a change
@@ -26,6 +27,7 @@ const parse = (name: string) => { try { return JSON.parse(input(name) || 'null')
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
 const change = input('change').trim();
+const onto = input('onto').trim();
 const gate = stage === 'landgate';
 
 // The gate's judgment under the land policy, and the one switch that decides whether it is
@@ -44,6 +46,10 @@ const shadow = gate && input('land_gate').trim() !== 'policy';
 // reconcile, and the agent found it still holds on the host. Any one missing, and the gate asks.
 const ruling = gate ? parse('ruling') : null;
 const reconciled = ruling?.judge === true && last.resolution?.verdict === 'reconciles';
+// What catch-up found on the change that no approval covers, until an operator has answered a
+// landing ask since. Neither an earlier ruling nor the policy lands that: the gate asks, and
+// this text is in the ask.
+const unapproved = String(ruling?.unapproved ?? '');
 const carried = gate && (ruling?.covers === true || reconciled) && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
 const merged = gate ? null : parse('merged');
 // The head this run read, which an ask it leaves shows: a later gate reads a ruling against it.
@@ -55,6 +61,8 @@ const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(parse('c
 const held = gate ? null : parse('held');
 // Land only: the change was already merged when the stage began; the landing ends `landed`.
 const already: Merged | null = gate ? null : parse('already');
+// Land only: the change on the host is not at the approved commit, so nothing was checked or merged.
+const pushed = !gate && parse('combined')?.result === 'pushed';
 const isHeld = held?.outcome === 'held';
 const BRANCH_WAIT_MINUTES = 24 * 60;
 // Land only: the change's checks are still running. It waits on them at the pull request's
@@ -66,7 +74,7 @@ const waited = !gate && !isHeld && String(merged?.outcome ?? last.outcome ?? '')
 const waits = isHeld
   ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
-const decided = gate ? (carried ? 'land' : shadow ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
+const decided = gate ? (carried ? 'land' : shadow || unapproved ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : pushed ? 'moved' : String(merged?.outcome ?? last.outcome ?? '');
 const ended = decided === 'waiting' && !waits.length ? 'ask' : decided;
 // An outcome that a binding hands on to the next stage leaves no ask.
 const follows = (name: string) => ['land', 'merged', 'landed', 'moved', 'behind', 'returned', 'waiting', 'held'].includes(name);
@@ -78,7 +86,7 @@ let late: Merged | null = null;
 for (let read = 1; !follows(ended) && !late?.merged && read <= READS; read += 1) {
   if (read > 1) await new Promise(resolve => setTimeout(resolve, 5_000));
   // An unread state keeps the ask, which says so.
-  try { late = readMerged(change, input('onto').trim()); unread = ''; }
+  try { late = readMerged(change, onto); unread = ''; }
   catch (error) { unread = `Whether the change is already merged could not be read: ${error instanceof Error ? error.message : String(error)}`; }
 }
 const outcome = late?.merged ? (gate ? 'merged' : 'landed') : ended;
@@ -86,6 +94,7 @@ const handsOn = follows(outcome);
 const merge = already?.merged ? already : late?.merged ? late : null;
 const summary = merge ? merge.why : isHeld ? String(held.why ?? '') : [
   carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
+  pushed ? `The change is at ${readHead} on the host, and what was approved is ${parse('combined').approved}. Nothing was merged; catch-up reads what the host has.` : '',
   String(gate ? last.why ?? '' : last.summary || last.stop || ''),
   String(merged?.said ?? ''),
   waited.why ? `It could not wait on the checks: ${waited.why}` : '',
@@ -131,7 +140,7 @@ if (!handsOn && left.length === 0) {
     artifacts: [],
   });
 }
-const asks = left.map(a => ({ ...a, context: [a.context, unread, shadowed].filter(Boolean).join('\n\n') }));
+const asks = left.map(a => ({ ...a, context: [unapproved, a.context, unread, shadowed].filter(Boolean).join('\n\n') }));
 
 // What the builder reads beside the operator's answer when the answer sends the change
 // back: the answer carries only the question, the words and the option chosen, so the
@@ -149,6 +158,9 @@ emit({
   outcome,
   change,
   head: readHead,
+  // Land only, for the stages the change comes back to: its landing branch when it is not the
+  // item's own (onto.ts), and the commit the approval covers (catchup.ts).
+  ...(gate ? {} : { land_on: onto === process.env.BASE_BRANCH ? '' : onto, approved: String(parse('combined')?.approved ?? '') }),
   waits,
   summary: [complexity, summary].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an

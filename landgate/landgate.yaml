@@ -28,6 +28,9 @@ inputs:
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
+  landing:
+    result_of: land
+    description: What the last land run on this item ended with. Its `land_on` is the branch a work order's change lands on when it comes back.
   earlier_gates:
     history_of: landgate
     description: Every earlier run of this gate on the item, oldest first, with its result, its asks and their answers.
@@ -78,15 +81,12 @@ display:
 nodes:
   - id: onto
     display: { label: Reads the landing branch }
-    # A branch neither this checkout nor its remote has (empty, or text such as `""`) fails
-    # here, naming it, instead of reaching git in a script as `refs/heads/""`. With no host the
-    # landing branch is local, so a local branch counts.
-    bash: |
-      onto="${INPUTS_LAND_ON:-$BASE_BRANCH}"
-      git rev-parse --verify -q "refs/heads/$onto" >/dev/null 2>&1 \
-        || git ls-remote --exit-code --heads origin "refs/heads/$onto" >/dev/null 2>&1 \
-        || { echo "landgate: the branch to land on is '$onto', which neither this checkout nor origin has" >&2; exit 1; }
-      echo "$onto"
+    runtime: bun
+    mutates_checkout: false
+    script: onto
+    with:
+      land_on: $INPUTS.land_on
+      landing: $INPUTS.landing
 
   # The commits on the head that no approving check read, from the item's runs and git, so
   # the gate states them in its ask and judges the policy's checks line from them.
@@ -139,6 +139,7 @@ nodes:
       type: object
       properties:
         covers: { type: boolean }
+        unapproved: { type: string, description: 'What catch-up found on the change that was never approved, until an operator answers a landing ask after it. Not empty: the gate asks, whatever the policy says.' }
         ruling: { type: [object, 'null'] }
         head: { type: string }
         commits: { type: array }
@@ -146,7 +147,7 @@ nodes:
         resolutions: { type: string, description: 'The remerge diffs of the hand-resolved merges since the ruling, when `judge`.' }
         why: { type: string }
         text: { type: string }
-      required: [covers, judge, resolutions, ruling, head, commits, why, text]
+      required: [covers, judge, resolutions, unapproved, ruling, head, commits, why, text]
 
   # The project's land policy as the landing branch has it now. The gate's checkout is the
   # change's branch, so reading the policy there would judge a change by its own edit of it.

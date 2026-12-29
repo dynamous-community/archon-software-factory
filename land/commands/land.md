@@ -10,7 +10,7 @@ Where the change is proposed (empty when the project has no host):
 
 $INPUTS.change
 
-The landing branch: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`. (A start by hand may give it under its older name: `$INPUTS.landing_branch`.)
+The landing branch: `$onto.output`.
 
 Decisions an operator already made on this item, oldest first; where two disagree, the later one holds:
 
@@ -42,7 +42,7 @@ What must hold:
 
 - The branch the change targets is the landing branch. When it is proposed against another branch, stop and name both. Do not retarget it and do not merge it.
 - It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks at the head have not finished, or one has not started, end `waiting` and say which: the stage then waits for them and starts again when they settle, as it would for any check that is still running. Stop only for a check that is missing for good.
-- The head you read the checks at is the combined tree's `head`. When the change moved since, it is behind.
+- The head you read the checks at is the combined tree's `head`. When the change moved since, end `moved`: what was pushed since is not what was approved, and catch-up reads it.
 - A change still in draft is not a reason to stop: its checks may not have run, because drafts often skip them. When the only thing missing is checks a draft never ran, end `merge`. The merge step takes it out of draft, which starts them, and the stage waits for them before anything merges.
 - A pull request that was already merged when this stage began never reaches you: a step before you records it as landed.
 - Change nothing on the host, and nothing in the checkout.
@@ -68,10 +68,11 @@ What must hold:
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, and what we expect in one.
 
-End in one of six outcomes:
+End in one of these outcomes:
 
 - **merge**: on a host, everything above holds and the change should merge now.
 - **landed**: with no host, the landing branch now points at the checked tree.
+- **moved**: on a host, the change's head is no longer the combined tree's `head`. Nothing merges.
 - **behind**: nothing is wrong with the change except that the landing branch moved: it no longer merges, the host wants it up to date, or on a host the combined tree failed. Say in `returned` which files conflict, when you can see them. Its builder brings it up to date and it comes straight back here when nothing but that changed.
 - **returned**: the change does not land as it is, because a check fails, or something besides the landing branch moving is wrong. Say what a builder needs to know to fix it. It goes back to its builder and comes here again.
 - **stop**: something outside the change prevents landing. Say what, and what you recommend. An operator is told.
