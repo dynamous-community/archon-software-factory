@@ -1225,8 +1225,8 @@ bindings:
   # (`returns.options`), and the one chosen decides what starts: `send-back` the builder
   # with the answer, then the checks; `one-more-round` (check and host asks) the builder
   # with what was returned, then one more check round or host read; `replan` planning;
-  # `take-as-is` the next stage with the change as it is, which is the host round after a
-  # build or check ask and the land gate after a host ask; `drop` and `reshape` the close
+  # `take-as-is` the next stage with the change as it is, which is the checks after a build
+  # ask, the host round after a check ask and the land gate after a host ask; `drop` and `reshape` the close
   # step, which closes the change without merging or leaves it open as a draft, with the
   # operator's answer written on it. A start an operator's answer causes counts under no
   # limit, so it is never refused.
@@ -1247,9 +1247,11 @@ bindings:
       change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
-  stage-host-after-build-as-is:
-    workflow: stage-host
-    resource: stage-host
+  # A builder can ask before any check has read the change, so approving its question never
+  # skips them.
+  stage-check-after-build-as-is:
+    workflow: stage-check
+    resource: stage-check
     capacity: 5
     overlap: queue
     asks_settled:
@@ -1259,8 +1261,11 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      change: { result: /change }
       answers: { item: answers }
+      change: { result: /change }
+      returned_before: { result: /returned }
+      builder_reply: { result: /reply }
+      description: { result: /description }
   plan-after-stage-build-replan:
     workflow: plan
     resource: plan
