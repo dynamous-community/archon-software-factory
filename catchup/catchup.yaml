@@ -6,7 +6,9 @@ description: |
   the change adds and removes are the same as what was approved, or differ only in files it
   no longer touches at all, which hold the landing branch's version, and the checks are green,
   it goes straight back to the land stage: the approval was for this change and still
-  holds. Anything else goes to the host round and the land gate, as a host fix does.
+  holds. When the host has another commit than the approved one, the stage takes that in and
+  sends it back to land only when nothing but git's own merges of the landing branch came
+  since. Anything else goes to the host round and the land gate, as a host fix does.
 
 model: ['@host', large]
 
@@ -38,7 +40,7 @@ display:
     - label: Compare
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
-        - { title: Compare, text: Compares the lines the change adds and removes with what was approved, icon: search-code, kind: script, covers: [same] }
+        - { title: Compare, text: "Takes in what the host has, and compares the change with what was approved", icon: search-code, kind: script, covers: [same] }
     - label: CI
       cards:
         - { title: Read CI, text: "Reads the checks at the new head, when the change is unchanged", icon: monitor-check, kind: agent, covers: [checks] }
@@ -47,22 +49,27 @@ display:
         - { title: Hand on, text: "Back to land, or to CI and the reviews", icon: send, kind: script, covers: [end] }
 
 nodes:
-  # The branch the change lands on, as the builder's checkout knows it after its merge.
+  # The branch the change lands on, as the land run had it.
   - id: onto
     display: { label: Finds the landing branch }
-    bash: |
-      onto=$BASE_BRANCH
-      git rev-parse --verify -q "origin/$onto" >/dev/null && echo "origin/$onto" || echo "$onto"
+    runtime: bun
+    mutates_checkout: false
+    script: onto
+    with:
+      land_on: ""
+      landing: $INPUTS.landing
 
-  # Code compares; nobody judges whether two diffs mean the same.
+  # Code compares; nobody judges whether two diffs mean the same. After `moved` it first puts
+  # this checkout at the change's head on the host, so it and every stage after it read that.
   - id: same
     display: { label: Compares the change before and after }
     depends_on: [onto]
     runtime: bun
-    mutates_checkout: false
     script: catchup
     with:
       onto: $onto.output
+      change: $INPUTS.change
+      landing: $INPUTS.landing
 
   # The host's checks at the new head. Asked only when the change itself is unchanged:
   # a changed one goes to the host round, which reads the checks and the reviews.

@@ -12,3 +12,9 @@ export function fetchedBranch(branch: string, cwd: string = process.cwd()): stri
   git('fetch', '-q', 'origin', commit);
   return commit;
 }
+
+/** The commit `branch` is at: as the host has it now, else the local branch when no host has it. */
+export function landingTip(branch: string): string {
+  try { return fetchedBranch(branch); }
+  catch { return execFileSync('git', ['rev-parse', '--verify', `refs/heads/${branch}`], { encoding: 'utf8' }).trim(); }
+}

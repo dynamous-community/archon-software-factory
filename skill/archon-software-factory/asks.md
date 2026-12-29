@@ -89,6 +89,11 @@ review. So answer `land` on what you would land again after a catch-up; put a co
 the factory must check in the answer's words (for example "after X merges"), and the gate
 asks again when it is not met.
 
+When an ask of the land gate starts with "The change on the host is at ...", the pull request
+is not at the approved commit. The ask lists the new and the missing commits with their
+authors. Read them first: `land` merges the pull request as it is now, `send-back` has the
+builder put back or take out what you name.
+
 An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json --verbose`, under `terminal_record.returns.value.asks`.
 
 ## Reading the report

@@ -12,6 +12,8 @@
 // before is in `files`, even when it only lost lines, because a dropped line inside a file
 // the change keeps (a guard beside the code it guards) changes what the rest of it does.
 //
+// `commitsSince` lists what came onto a change since a commit, for the same readers.
+//
 // Runs git in the current directory: the stage's checkout.
 
 const git = (...args: string[]) => {
@@ -54,4 +56,27 @@ export function ownDiffers(before: string, after: string, onto: string): { files
   const differs = new Set([...a.keys(), ...b.keys()].filter(line => a.get(line) !== b.get(line)).map(line => line.split('\t')[0]));
   const touched = new Set(is.lines.map(line => line.split('\t')[0]));
   return { files: [...differs].filter(file => touched.has(file)), dropped: [...differs].filter(file => !touched.has(file)) };
+}
+
+export type Commit = { sha: string; subject: string; author: string; kind: 'base-merge' | 'other' };
+
+/**
+ * The commits on the change's own first-parent line after `from`, oldest first. `base-merge`: a
+ * merge whose merged-in side is on the landing branch, which is at `tip`. Null when `to` does not
+ * contain `from`: the branch was rewritten, or never had it.
+ */
+export function commitsSince(from: string, to: string, tip: string): Commit[] | null {
+  const contains = (commit: string, head: string) => git('merge-base', '--is-ancestor', commit, head).ok;
+  if (!contains(from, to)) return null;
+  return git('rev-list', '--reverse', '--first-parent', '--parents', `${from}..${to}`).out.split('\n').filter(Boolean).map(line => {
+    const [sha, , ...merged] = line.split(' ');
+    const [subject, author] = git('log', '-1', '--format=%s%x00%an', sha).out.trim().split('\0');
+    return { sha, subject, author, kind: merged.length && merged.every(side => contains(side, tip)) ? 'base-merge' : 'other' };
+  });
+}
+
+/** What whoever made this merge wrote beyond git's own merge; empty when nothing, null when unread. */
+export function handWritten(merge: string): string | null {
+  const shown = git('show', '--remerge-diff', '--format=', merge);
+  return shown.ok ? shown.out.trim() : null;
 }

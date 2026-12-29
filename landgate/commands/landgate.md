@@ -10,7 +10,7 @@ Where the change is proposed:
 
 $INPUTS.change
 
-The branch it lands on: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`.
+The branch it lands on: `$onto.output`.
 
 What delivery ended with:
 
@@ -39,6 +39,8 @@ This is a fact about the commits, not a judgment: use it as it is. When it cover
 - the answer's own words set no condition the change does not meet now, such as "after X merges" when X is still open. A step the answer ordered is met once it was done: "catch up first" is met by a merge of the landing branch since the ruling, even when the branch moved again after it, because the land stage merges onto the branch as it is and brings the change up to date when it no longer merges.
 
 Write in `why` what you read. The ruling step decides which ruling counts and which commits it covers; you judge only the host and the answer's words. Leave your ask as below either way: it is what the operator reads when the ruling does not hold.
+
+When the ruling step says the change holds what was never approved, an operator is asked whatever the policy says. Judge everything else as usual, and recommend what to do about those commits: `land` accepts the change as the host has it now; `send-back` has the builder put back or take out what you name.
 
 The project's land policy says which changes may land without an ask. It is below, as the landing branch has it now (empty when the project names none). Read it here, not from your checkout: your checkout is the change's branch, which may edit the policy, and a change is never judged by its own edit of it. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
 

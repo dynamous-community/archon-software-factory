@@ -19,7 +19,12 @@
 // When the host reports none there, nothing would check the change: the declared command
 // runs instead.
 //
-// Result: `passed`, `failed` with the command's last lines, `conflict` with the conflicting
+// On a host this checkout's HEAD is the commit that was approved, or that catch-up took in and
+// found to carry the same change. When the change's head there is another commit, the approval
+// does not cover it: the result is `pushed`, nothing is checked and nothing merges, and
+// catch-up reads what is there.
+//
+// Result: `pushed`, `passed`, `failed` with the command's last lines, `conflict` with the conflicting
 // files, `skipped` when no command runs and the host's checks at the head are read, or
 // `unchecked` when nothing checks the change at all: no command, and no host checks there.
 // A command that does not finish gives no result: the run fails.
@@ -70,8 +75,10 @@ if (change) {
 
 // With no host, the `command` node already fell back to the declared command.
 const command = named || (change && hostChecks === 0 ? declared : '');
-const facts = { onto, base, head, command };
-emit(command ? check() : { result: hostChecks > 0 ? 'skipped' : 'unchecked', ...facts, commit: '', lines: '', conflicts: [], removed: true });
+const approved = git(root, 'rev-parse', 'HEAD');
+const facts = { onto, base, head, approved, command };
+emit(head !== approved ? { result: 'pushed', ...facts, commit: '', lines: '', conflicts: [], removed: true }
+  : command ? check() : { result: hostChecks > 0 ? 'skipped' : 'unchecked', ...facts, commit: '', lines: '', conflicts: [], removed: true });
 
 function check() {
   const tree = join(process.env.NODE_SCRATCH_DIR ?? '', `combined-${head.slice(0, 9)}`);
