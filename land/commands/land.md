@@ -16,6 +16,10 @@ Decisions an operator already made on this item, oldest first; where two disagre
 
 $INPUTS.answers
 
+What the land gate last ended with, with the project's full test run of this change in `full_run` when there was one:
+
+$INPUTS.gated
+
 The land policy says how this project lands a change. Read the pack's default at `$PACK_DIR/policy/land.md`. The project's own, as the landing branch has it now, is below (empty when the project names none). Where they differ, the project's wins. Read it here, not from your checkout: your checkout is the change's branch, which can predate a change to the policy.
 
 $policy.output
@@ -42,6 +46,7 @@ What must hold:
 
 - The branch the change targets is the landing branch. When it is proposed against another branch, stop and name both. Do not retarget it and do not merge it.
 - It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks at the head have not finished, or one has not started, end `waiting` and say which: the stage then waits for them and starts again when they settle, as it would for any check that is still running. Stop only for a check that is missing for good.
+  One red is not a reason to return it: the project's full test run, when the gate below showed the operator that this same run failed or proved nothing and they chose `land` with no condition about it.
 - The head you read the checks at is the combined tree's `head`. When the change moved since, end `moved`: what was pushed since is not what was approved, and catch-up reads it.
 - Every condition the operator set when they chose `land` is met. Read the words of the latest answer that chose it, such as "once the full Windows run on that branch is green" or "after the docs change is in". A condition about a run is judged from that run, read now on the host:
   - Find the commit it runs at: the change's head, or the newest commit of the branch the answer names. A run at another commit counts only when that commit contains the change's head; a script checks this. Give its full id in `wait_at`, both when you wait for it and when it passed.

@@ -252,5 +252,6 @@ nodes:
         would: { type: string, enum: [land, ask], description: 'What the land policy decided: land the change without asking, or ask.' }
         ruled: { type: [object, 'null'], description: 'The operator ruling the gate carried out instead of asking: its ask ref, the run that asked, the option chosen, the answer text, when, and the head it was given at. Null when the gate did not carry one out.' }
         shadow: { type: boolean, description: 'True when nothing acted on `would`: the gate asked whatever the policy decided.' }
+        full_run: { type: object, description: 'The project''s full test run of this change, as the host round left it. Absent when the project starts none.' }
         lands_after: { type: array, items: { type: string }, description: 'With ask: the open changes that land before this one when the operator answers land.' }
       required: [outcome, change, summary, returned, noticed, would, shadow, ruled, lands_after]

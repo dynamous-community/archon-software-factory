@@ -288,6 +288,7 @@ nodes:
       next: ""      # build stage only
       already: ""   # build stage only
       checked: ""   # host stage only
+      full_run: ""  # host stage only
       # What the builder gets when this round returns the change: where it is proposed and
       # the verdict's findings, each once. The verdict is the one place that has the item,
       # the plan and all three reports, and it has already sorted them: its notes and what

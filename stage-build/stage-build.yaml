@@ -161,6 +161,7 @@ nodes:
       limit: { from: $limit.output, if_skipped: "" }
       checked: $INPUTS.checked
       exhausted: ""   # check and host stages only
+      full_run: ""   # host stage only
       earlier_rounds: ""   # check and host stages only
     output_format:
       type: object

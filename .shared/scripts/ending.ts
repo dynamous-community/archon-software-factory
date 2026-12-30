@@ -23,7 +23,13 @@
 // evidence and have no change proposed; without either it ends in an ask.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
+// `full_run`, host stage only, the project's full test run as the stage's scripts found or started
+// it, `{}` when the project starts none. The agent's reading of it completes the record, which
+// the land gate and later host rounds read. A run at an earlier head of the same change is
+// waited for at that commit.
+import { execFileSync } from 'node:child_process';
 import { emit, input, recordChange } from 'archon:script';
+import { type FullRun } from '../full-run.ts';
 import { checksWait } from '../checks-wait.ts';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -50,7 +56,7 @@ const lastRound = judged?.last_round ?? null;
 // One narrowed round in place of the ask, when the judgment says it settles every finding
 // left and names the fix. Once since the item was last planned: an earlier round of this
 // stage that carries `last_round` had its rounds used up already, and asked or narrowed then.
-const earlier: { result?: { last_round?: unknown } | null }[] = parse('earlier_rounds') ?? [];
+const earlier: { result?: { last_round?: unknown; outcome?: string; waits?: { about?: unknown }[] } | null }[] = parse('earlier_rounds') ?? [];
 const narrowed = stage === 'stage-check' && usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
   && String(lastRound.narrowed_to ?? '').trim() !== ''
   && !earlier.some(run => run.result?.last_round);
@@ -66,8 +72,12 @@ const unproven = said !== 'already_holds' ? ''
 const outcome = already?.merged ? 'merged' : unproven ? 'ask' : narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : said;
-// The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
-const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+const started: FullRun | null = stage === 'stage-host' && parse('full_run')?.state ? parse('full_run') : null;
+const readRun = last.full_run;
+const fullRun = started?.url && readRun && readRun.state !== 'none' ? { ...started, state: readRun.state, said: String(readRun.said ?? '') } : started;
+// The wait a host stage that ends `waiting` leaves: the pull request's checks at its head, or at
+// the commit of a full run that still goes at an earlier head of the same change.
+const waited = stage === 'stage-host' && outcome === 'waiting' ? waitForHost() : { waits: [], why: '' };
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
@@ -167,6 +177,7 @@ emit({
   ...(stage === 'stage-host' ? { declined: last.declined ?? [] } : {}),
   asks: withComplexity(asks, complexity),
   ...(stage === 'stage-host' ? { waits } : {}),
+  ...(fullRun ? { full_run: fullRun } : {}),
   ...(lastRound ? { last_round: lastRound } : {}),
   metrics: [
     ...(lastRound ? [{ ...count('sf.last_round_would_narrow', 'asks', lastRound.would === 'narrowed-round' ? 1 : 0), subject: `${change}#${stage}-round-${round}` }] : []),
@@ -181,3 +192,14 @@ emit({
     ] : []),
   ],
 });
+
+function waitForHost() {
+  if (fullRun?.state !== 'running') return checksWait(change, 'head');
+  const at = fullRun.head;
+  if (at === execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) return checksWait(change, 'head');
+  // Its checks had settled when this round started, so a second wait there would only repeat it.
+  const before = earlier.at(-1)?.result;
+  if (before?.outcome === 'waiting' && (before.waits ?? []).some(wait => wait.about === at))
+    return { waits: [], why: `The checks at ${at} had settled, and the host round still read the full run there as running.` };
+  return checksWait(change, { revision: at });
+}
