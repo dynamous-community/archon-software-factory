@@ -68,7 +68,7 @@ Do these before anything else, and tell the person what you found in a few lines
    (`items.md` says what each outcome leads to). It
    says what a start waits behind, when a run's owner process is gone (with the `resume`
    and `abandon` commands), and when an admitted start is `unowned` (run it once with
-   `archon trigger execute <request-id> --host <host-id>`). Never abandon a run because
+   `archon start execute <start-id> --host <host-id>`). Never abandon a run because
    it is old; abandon only one whose process you have verified is gone.
 6. With label intake set up: `archon workflow wake schedule status --json` shows whether
    the wake job is installed, registered, and what its last pass failed on.
