@@ -50,16 +50,20 @@ change proposed; that plans and builds it a second time.
   Never start a stage by hand with `archon workflow run --workflow <stage> --project <project> --item <key>` and nothing
   else: that run has none of the inputs the binding passes. Then read the item again and
   confirm the run is running.
-- **Its last stage was cancelled or abandoned** (`cancelled: true`). Nothing decided the item
+- **A run failed and later work went on.** The failure stays listed until a later run on the
+  item completes, so an item can show an open ask and a failure, or several failures. When
+  nobody needs the failed run, `archon workflow abandon --run <run-id>` closes it; that also
+  releases the run's worktree, and the command says why when it keeps one. With several
+  failures, name the run: `restart --item` refuses.
+- **Its last stage was cancelled** (`cancelled: true`). Nothing decided the item
   by that: start the stage again from its record, `archon workflow restart --run <run-id>`,
   or end the item when the person says it is over.
 - **Its asks were answered and nothing started.** The answers chose nothing a binding acts
   on. Read them with the item, then start the next stage from the last run's record as
   above, or end the item.
 - **A run that observes it failed** (`kind: run_failed`, such as a landed check), or a run failed
-  at launch. It does not stop the item. The entry names what clears it: a later run of that
-  workflow (`archon workflow restart --run <run-id>`), a resume when it says the run is
-  resumable, or an abandon.
+  at launch. It does not stop the item. The entry names what clears it: `archon workflow
+  restart --run <run-id>`, a resume where it offers one, or an abandon.
 - **Its run's process is gone.** The item read names the run with its `resume` and
   `abandon` commands. Resume it. Abandon only a run whose process you checked is gone.
 - **A start was refused.** The item read says which binding and why. Fix the cause (a
