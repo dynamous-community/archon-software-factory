@@ -240,7 +240,7 @@ bindings:
     item: { field: subject.number, prefix: pr- }
     inputs:
       number: { event: subject.number }
-  # The backlog drain, fire-only: `archon trigger fire --config <this file> --input key=drain-<date>`.
+  # The backlog drain, fire-only: `archon trigger fire --binding <this file> --input key=drain-<date>`.
   # Each drain runs on its own item, so give each a new key. A timer cannot start it,
   # because a tick is about no item and the drain's asks need one: fire it by hand, or
   # from the operator's own scheduler with a dated key. `overlap: skip`: one drain at a time.
