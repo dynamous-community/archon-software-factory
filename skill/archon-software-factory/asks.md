@@ -109,6 +109,12 @@ The land stage waits for that run and merges when it passed. It returns the chan
 run failed because of it, and asks when the run was cancelled, does not exist, or is on a
 commit without the change's head. Start the run before you answer.
 
+An ask of the land gate that starts with "Full run" names the project's full test run of the
+change and how it stands. A run that was cancelled or hit a fault of the runner can be run again
+on the host: do that first, then answer `land` with "Once the full run is green". When it could
+not be started because the branch lacks the run's file, answer `send-back` and say to merge the
+landing branch.
+
 An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json --verbose`, under `terminal_record.returns.value.asks`.
 
 ## Reading the report

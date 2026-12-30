@@ -12,6 +12,9 @@
 // before is in `files`, even when it only lost lines, because a dropped line inside a file
 // the change keeps (a guard beside the code it guards) changes what the rest of it does.
 //
+// `contentOf` names what a change does with one id, for a reader that keeps it to compare with a
+// later head.
+//
 // `commitsSince` lists what came onto a change since a commit, for the same readers.
 //
 // Runs git in the current directory: the stage's checkout.
@@ -56,6 +59,22 @@ export function ownDiffers(before: string, after: string, onto: string): { files
   const differs = new Set([...a.keys(), ...b.keys()].filter(line => a.get(line) !== b.get(line)).map(line => line.split('\t')[0]));
   const touched = new Set(is.lines.map(line => line.split('\t')[0]));
   return { files: [...differs].filter(file => touched.has(file)), dropped: [...differs].filter(file => !touched.has(file)) };
+}
+
+/**
+ * One id for what `head` does on top of `onto`, down to the order of its lines, its whitespace and
+ * the content of binary files. A merge of `onto` that git made by itself keeps the id. Empty when
+ * the change does nothing.
+ */
+export function contentOf(head: string, onto: string): string {
+  const run = (args: string[], stdin?: Uint8Array) => {
+    const ran = Bun.spawnSync(['git', ...args], { stdin });
+    if (ran.exitCode !== 0) throw new Error(`git ${args[0]}: ${ran.stderr.toString().trim()}`);
+    return ran.stdout;
+  };
+  const base = run(['merge-base', head, onto]).toString().trim();
+  const diff = run(['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--full-index', '--binary', '-U0', base, head]);
+  return run(['patch-id', '--verbatim'], diff).toString().split(' ')[0].trim();
 }
 
 export type Commit = { sha: string; subject: string; author: string; kind: 'base-merge' | 'other' };

@@ -39,6 +39,9 @@ inputs:
   build:
     default: ""
     description: What build concluded, as its result, for a start by hand with no host. It holds the commit to land.
+  gated:
+    result_of: landgate
+    description: What the last land gate run on this item ended with. Its `full_run` is the project's full test run as the gate's ask showed it.
   landing:
     result_of: land
     description: What the last land run on this item ended with. Its `land_on` is the branch a work order's change lands on when it comes back.

@@ -27,6 +27,10 @@ inputs:
     default: "[]"
     description: Every earlier reading of the host for this change since the item was last planned, oldest first, with its result, its asks and their answers.
 
+  full_run:
+    default: "{}"
+    description: The project's full test run of this change, as the factory started or found it. `{}` when it starts none.
+
 returns: { node: host, outcome: outcome }
 
 nodes:
@@ -75,6 +79,13 @@ nodes:
               why: { type: string }
             required: [comment, from, why]
         waited: { type: string, description: 'What you waited for, and for how long, or what is still running when you end waiting.' }
+        full_run:
+          type: object
+          additionalProperties: false
+          properties:
+            state: { type: string, enum: [none, running, passed, failed, broken], description: 'none: you were given no address of one. failed: a job failed because of this change. broken: it ended and proves nothing about this change, because it was cancelled or failed for a reason the change did not cause.' }
+            said: { type: string, description: 'With failed or broken: one or two sentences for an operator, naming the job and what it showed. Empty otherwise.' }
+          required: [state, said]
         notes: { type: string, description: 'Anything worth saying that has no field here.' }
         for_next: { type: string, description: 'Anything the builder who fixes this, or the maintainer who lands it, needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, head, findings, declined, waited, notes, for_next]
+      required: [outcome, summary, head, findings, declined, waited, full_run, notes, for_next]

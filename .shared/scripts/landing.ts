@@ -6,7 +6,7 @@
 //
 // Inputs: `landing`, land only, what the last land run on the item ended with; `order`, land only, the
 // landing order the operator accepted; `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
-// where the change is proposed; `delivered`, gate only, what the host round ended with; `land_gate`, gate only, the pack
+// where the change is proposed; `delivered`, gate only, what the host round ended with, with the project's full test run in its `full_run`; `land_gate`, gate only, the pack
 // setting of that name; `unchecked`, gate only, the commits on the head no approving check
 // read (unchecked.ts); `ruling`, gate only, the operator's last answer on landing and whether it
 // covers the head (landgate/scripts/ruling.ts); `noticed`, land only, what the checks noticed, carried to the
@@ -21,10 +21,11 @@
 // that is merged by then asks nobody. The gate ends `merged`, which starts the land stage, and
 // the land stage ends `landed`.
 import { execFileSync } from 'node:child_process';
-import { emit, input } from 'archon:script';
+import { emit, input, runResult } from 'archon:script';
 import { REGENERATE_IN_MERGE } from '../bring-up-to-date.ts';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
 import { checksWait, elsewhere } from '../checks-wait.ts';
+import { type FullRun, fullRunLine, settled } from '../full-run.ts';
 import { type Merged, readMerged } from '../merged.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
@@ -53,7 +54,12 @@ const reconciled = ruling?.judge === true && last.resolution?.verdict === 'recon
 // landing ask since. Neither an earlier ruling nor the policy lands that: the gate asks, and
 // this text is in the ask.
 const unapproved = String(ruling?.unapproved ?? '');
-const carried = gate && (ruling?.covers === true || reconciled) && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
+// Gate only: the project's full test run of this change, as the host round left it. One that did
+// not pass is an operator's to weigh, whatever the policy says, and an earlier ruling covers it
+// only when the ask that was answered showed it as it stands now.
+const fullRun: FullRun | null = gate ? parse('delivered')?.full_run ?? null : null;
+const unproved = fullRun !== null && !settled(fullRun) && !(ruling?.ruling?.option === 'land' && shownBefore(fullRun, ruling.ruling.run));
+const carried = gate && (ruling?.covers === true || reconciled) && ruling.ruling && last.ruling?.holds === true && !unproved ? ruling.ruling : null;
 const merged = gate ? null : parse('merged');
 // The head this run read, which an ask it leaves shows: a later gate reads a ruling against it.
 // The land stage reads it from the combined-tree check, which merged that head in.
@@ -84,7 +90,7 @@ const waited = !waiting ? { waits: [], why: '' } : waitAt ? waitElsewhere(waitAt
 const waits = isHeld
   ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
-const decided = gate ? (carried ? 'land' : shadow || unapproved ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : order && order.outcome !== 'go' ? String(order.outcome) : pushed ? 'moved' : String(merged?.outcome ?? last.outcome ?? '');
+const decided = gate ? (carried ? 'land' : shadow || unapproved || unproved ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : order && order.outcome !== 'go' ? String(order.outcome) : pushed ? 'moved' : String(merged?.outcome ?? last.outcome ?? '');
 const ended = decided === 'waiting' && !waits.length ? 'ask' : decided;
 // An outcome that a binding hands on to the next stage leaves no ask.
 const follows = (name: string) => ['land', 'merged', 'landed', 'moved', 'later', 'behind', 'returned', 'waiting', 'held'].includes(name);
@@ -160,7 +166,8 @@ const inOrder = !landsAfter.length ? '' : [
   '',
   'An answer `land` accepts this order: the land stage holds the item until each of them has merged, and then lands this change. To land it sooner after that, withdraw the hold (`archon hold list` shows it).',
 ].join('\n');
-const asks = left.map(a => ({ ...a, context: [unapproved, a.context, inOrder, unread, shadowed].filter(Boolean).join('\n\n') }));
+const runLine = fullRun ? fullRunLine(fullRun, readHead) : '';
+const asks = left.map(a => ({ ...a, context: [unapproved, runLine, a.context, inOrder, unread, shadowed].filter(Boolean).join('\n\n') }));
 
 // What the builder reads beside the operator's answer when the answer sends the change
 // back: the answer carries only the question, the words and the option chosen, so the
@@ -182,7 +189,7 @@ emit({
   // item's own (onto.ts), and the commit the approval covers (catchup.ts).
   ...(gate ? {} : { land_on: onto === process.env.BASE_BRANCH ? '' : onto, approved: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), ordered: order?.ordered === true }),
   waits,
-  summary: [complexity, summary].filter(Boolean).join(' '),
+  summary: [complexity, summary, runLine].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
   returned: ['land', 'merged', 'landed', 'moved', 'later'].includes(outcome) ? '' : outcome === 'behind' && combinedFailed ? [
@@ -202,9 +209,16 @@ emit({
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
   // `ruled` is the operator ruling carried out instead of an ask, or null.
-  ...(gate ? { would, shadow, ruled: carried, lands_after: landsAfter, ...gateMetrics() } : {}),
+  ...(gate ? { would, shadow, ruled: carried, lands_after: landsAfter, ...(fullRun ? { full_run: fullRun } : {}), ...gateMetrics() } : {}),
   asks: withComplexity(asks, complexity),
 });
+
+/** Whether the ask of the run `asking` showed this full run as it stands now. */
+function shownBefore(run: FullRun, asking: string): boolean {
+  const read = runResult(asking);
+  const shown = read.result.kind === 'result' ? (read.result.value as { full_run?: FullRun } | null)?.full_run : undefined;
+  return shown?.url === run.url && shown.state === run.state && shown.head === run.head;
+}
 
 function waitElsewhere(commit: string) {
   const before = parse('landing');

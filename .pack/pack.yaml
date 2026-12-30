@@ -55,9 +55,10 @@ inputs:
     file: true
     default: ""
     description: >-
-      Path to the project's own host policy, a document that says which checks a
-      proposed change needs that the host does not start on its own, and how to
-      start them. Relative to the project, or absolute. Empty means the project has none.
+      Path to the project's own host policy, a document that says how to read what the
+      host says about a proposed change, and which changes need the run that
+      `full_run_command` starts. Relative to the project, or absolute. Empty means the
+      project has none.
   admit_policy:
     section: Policies
     file: true
@@ -156,6 +157,16 @@ inputs:
       combined-tree check and the project has no host, or its host reports no checks at
       the change's head. Empty means none is declared: with no host the land stage then
       uses the check the maintainers use and says which; on a host with no checks nothing lands.
+  full_run_command:
+    default: ""
+    description: >-
+      The command that starts the project's full test run on a proposed change, for
+      example `gh workflow run full.yml --ref "$FULL_RUN_BRANCH"`. When our checks approved
+      a change and an agent judged by the host policy that it needs the run, a script runs
+      this command once, with `FULL_RUN_BRANCH` (the pull request's branch) and
+      `FULL_RUN_HEAD` (its commit) set. Its last line of output must be the address of the
+      run it started, and the run's checks must appear at that commit. The host round then
+      waits for them. Empty means the factory starts no run.
   attend_policy:
     section: Policies
     file: true
