@@ -215,7 +215,8 @@ nodes:
             holds: { type: boolean, description: 'true only when the ruling step says it covers the commits, the checks are green at the head, no land policy line fails that did not fail when the operator ruled (other than because of the commits it covers), no review or review comment came in since the ruling, and the answer sets no condition the change does not meet. false otherwise, or when you cannot tell.' }
             why: { type: string, description: 'One sentence: what you read that holds it, or that breaks it.' }
           required: [holds, why]
-      required: [policy, failed, why, facts, sure, resolution, ruling]
+        lands_after: { type: array, items: { type: string }, description: 'The address of each open change that should land before this one, as the host gives it. Empty when none should. An operator who answers land accepts this order, and the land stage waits for each to merge.' }
+      required: [policy, failed, why, facts, sure, resolution, ruling, lands_after]
 
   # The outcome the bindings route on, and what the land policy would have done.
   # The engine defines the `asks` property of the result, so the output format leaves it out.
@@ -237,6 +238,8 @@ nodes:
       merged: ""    # land stage only
       combined: ""  # land stage only
       held: ""      # land stage only
+      landing: ""   # land stage only
+      order: ""     # land stage only
       already: ""   # land stage only
     output_format:
       type: object
@@ -249,4 +252,5 @@ nodes:
         would: { type: string, enum: [land, ask], description: 'What the land policy decided: land the change without asking, or ask.' }
         ruled: { type: [object, 'null'], description: 'The operator ruling the gate carried out instead of asking: its ask ref, the run that asked, the option chosen, the answer text, when, and the head it was given at. Null when the gate did not carry one out.' }
         shadow: { type: boolean, description: 'True when nothing acted on `would`: the gate asked whatever the policy decided.' }
-      required: [outcome, change, summary, returned, noticed, would, shadow, ruled]
+        lands_after: { type: array, items: { type: string }, description: 'With ask: the open changes that land before this one when the operator answers land.' }
+      required: [outcome, change, summary, returned, noticed, would, shadow, ruled, lands_after]

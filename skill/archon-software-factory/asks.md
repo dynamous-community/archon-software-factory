@@ -94,6 +94,21 @@ is not at the approved commit. The ask lists the new and the missing commits wit
 authors. Read them first: `land` merges the pull request as it is now, `send-back` has the
 builder put back or take out what you name.
 
+An ask of the land gate can propose a "Landing order": changes that land before this one.
+`land` accepts it, and the item is held until they have merged. To land it sooner, withdraw
+that hold by its set id (`archon hold list`).
+
+`land` can carry a condition in its text, also on a run at another commit that has the change
+in it. Name the run's branch or commit:
+
+```bash
+archon workflow answer --ref <ref> --choose land --text "Once the full Windows run on tmp/win-8610 is green"
+```
+
+The land stage waits for that run and merges when it passed. It returns the change when the
+run failed because of it, and asks when the run was cancelled, does not exist, or is on a
+commit without the change's head. Start the run before you answer.
+
 An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json --verbose`, under `terminal_record.returns.value.asks`.
 
 ## Reading the report

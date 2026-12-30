@@ -50,10 +50,10 @@ Do these before anything else, and tell the person what you found in a few lines
    hold, or a hold on a project or an item), which runs are active,
    and which have a stalled tool call (`attention`).
 2. `archon workflow attention --json`: every open ask, and every item that nothing moves
-   (`kind: stopped`, with the stage, the outcome and why): its last run failed, ended where
-   nothing starts, was cancelled or abandoned (`cancelled: true`), or left asks or waits that
-   all closed with nothing started after them; also a run whose process is gone and a start
-   that was refused. A failed run that only observes its item (a landed check, say), failed
+   (`kind: stopped`, with the stage, the outcome and why): a run failed and no later run on
+   the item has completed, or its last run ended where nothing starts, was cancelled
+   (`cancelled: true`), or left asks or waits that all closed with nothing started after
+   them; also a run whose process is gone and a start that was refused. A failed run that only observes its item (a landed check, say), failed
    at launch, or ran on no item is `kind: run_failed`. All of them wait on an operator and
    take no answer; each entry's text names the commands that close it, and `items.md`, "An
    item that stopped or failed", says which to choose. Step 4 is the cross-check: an item

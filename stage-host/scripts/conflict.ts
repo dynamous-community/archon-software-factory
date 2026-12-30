@@ -14,6 +14,7 @@
 //
 // Inputs: `last`, the host agent's result; `change`, where the change is proposed.
 import { emit, forge, input } from 'archon:script';
+import { REGENERATE_IN_MERGE } from '../../.shared/bring-up-to-date.ts';
 
 type Finding = { what: string; where: string; from: string; evidence: string; evidence_kind: 'ran' | 'read' };
 type HostRound = { outcome?: string; summary?: string; head?: string; findings?: Finding[]; notes?: string } & Record<string, unknown>;
@@ -40,7 +41,7 @@ function conflicted(last: HostRound, change: string): HostRound {
     outcome: 'behind',
     summary: `The change conflicts with ${state.base_branch} (${behind}), so the host runs no checks on it: it goes back to its builder to be brought up to date, which costs no round. ${last.summary ?? ''}`.trim(),
     findings: [...(last.findings ?? []), {
-      what: `Merge ${state.base_branch} into the change and resolve the conflicts, keeping what was approved, then push.`,
+      what: `Merge ${state.base_branch} into the change and resolve the conflicts, keeping what was approved, then push. ${REGENERATE_IN_MERGE}`,
       where: `the change's branch against ${state.base_branch}`,
       from: 'the forge: the change does not merge',
       evidence: JSON.stringify(state),

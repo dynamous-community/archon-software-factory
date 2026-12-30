@@ -24,7 +24,7 @@ Read both with `archon workflow runs --item <key>`.
 | stage-host `ready` / `return` / `behind` / `regenerate` | The land gate / the builder, then the host again / the builder brings it up to date, then the host again, costing no round / the builder runs the declared generator of each stale generated file, then the host again, costing no round. `ask`: an ask is open. |
 | stage-host `waiting`, catchup `waiting`, landed `waiting` | The same stage again when the checks have finished: at the change's head, or for landed at a commit of its landing branch that contains the merge. The item waits (`Waiting for` in `archon workflow runs --item <key>`); past 90 minutes it is listed as `overdue_wait`. That usually means the install does not observe settled checks (the README's "CI waits"). |
 | landgate `merged` / `ask` | `merged`: the change is already merged; the land stage records it. `ask`: an ask is open; its context says what the land policy would have done. With the setting `land_gate: policy`, a change the policy lets land ends `land` and the land stage starts. `land` with `ruled` set in its result: the gate carried out an earlier answer `land` on the same change, which still covers it; `ruled` names that answer. |
-| land `landed` | The landed check, the work-left check and the discoveries drain. `moved`: the landing branch moved after the combined-tree check, or the pull request is not at the approved commit; nothing was merged; the catch-up stage, then the land stage again when the change is still the approved one. `behind`: the builder brings the change up to date with its landing branch, then the catch-up stage. `returned`: the builder, then the host round. `waiting`: the change's checks were still running, or it was a draft the stage took out of draft so they run; the stage starts again when they settle. A pull request that is already merged ends `landed`, with its merge recorded. `stop`, `ask`: an ask is open. `held`: the landing branch is red and this change is not its repair; the land run waits on the branch and starts again the first time its head is green, and after a day the wait is overdue in attention. |
+| land `landed` | The landed check, the work-left check and the discoveries drain. `moved`: the landing branch moved after the combined-tree check, or the pull request is not at the approved commit; nothing was merged; the catch-up stage, then the land stage again when the change is still the approved one. `later`: you accepted that others land first; the item is held until they have merged, then the catch-up stage and the land stage. `behind`: the builder brings the change up to date with its landing branch, then the catch-up stage. `returned`: the builder, then the host round. `waiting`: the change's checks were still running, or it was a draft the stage took out of draft so they run; the stage starts again when they settle. A pull request that is already merged ends `landed`, with its merge recorded. `stop`, `ask`: an ask is open. `held`: the landing branch is red and this change is not its repair; the land run waits on the branch and starts again the first time its head is green, and after a day the wait is overdue in attention. |
 | catchup `ready` | The land stage, with no host round and no second land gate: the change is the one that was approved, and its checks are green. `changed`: the host round, then the land gate, which always asks when the pull request holds commits that were never approved, or lacks approved ones. |
 | landed `broken_here` / `fix` | A fix is ordered as its own item, `<key>-fix-<n>`, which depends on the landed item. `unclear`, `broken_before`: the branch is red and not by this change, so it gets a repair: an issue labelled `factory-repair`, ordered with priority as `issue-<n>`, unless one is open already. Only when that fails is an ask open. `not_landed`: an ask is open (`fix` starts the check again, which ends `fix`; `dismiss` leaves it), and so is `waiting` when the check already waited once or had no merge commit to wait on. `clear`, `none`: only recorded. |
 | remaining `next` | The issue the item came from is still open after its change landed, and the plan or a ruling names the next change: plan starts again on the item with it. `ask`: work remains that nothing names; an ask is open (`continue` plans it on the item, `leave` changes nothing). `closed`, `none`, `order`, `done`: only recorded; the item is done as before. |
@@ -50,16 +50,20 @@ change proposed; that plans and builds it a second time.
   Never start a stage by hand with `archon workflow run --workflow <stage> --project <project> --item <key>` and nothing
   else: that run has none of the inputs the binding passes. Then read the item again and
   confirm the run is running.
-- **Its last stage was cancelled or abandoned** (`cancelled: true`). Nothing decided the item
+- **A run failed and later work went on.** The failure stays listed until a later run on the
+  item completes, so an item can show an open ask and a failure, or several failures. When
+  nobody needs the failed run, `archon workflow abandon --run <run-id>` closes it; that also
+  releases the run's worktree, and the command says why when it keeps one. With several
+  failures, name the run: `restart --item` refuses.
+- **Its last stage was cancelled** (`cancelled: true`). Nothing decided the item
   by that: start the stage again from its record, `archon workflow restart --run <run-id>`,
   or end the item when the person says it is over.
 - **Its asks were answered and nothing started.** The answers chose nothing a binding acts
   on. Read them with the item, then start the next stage from the last run's record as
   above, or end the item.
 - **A run that observes it failed** (`kind: run_failed`, such as a landed check), or a run failed
-  at launch. It does not stop the item. The entry names what clears it: a later run of that
-  workflow (`archon workflow restart --run <run-id>`), a resume when it says the run is
-  resumable, or an abandon.
+  at launch. It does not stop the item. The entry names what clears it: `archon workflow
+  restart --run <run-id>`, a resume where it offers one, or an abandon.
 - **Its run's process is gone.** The item read names the run with its `resume` and
   `abandon` commands. Resume it. Abandon only a run whose process you checked is gone.
 - **A start was refused.** The item read says which binding and why. Fix the cause (a
