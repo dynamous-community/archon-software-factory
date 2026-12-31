@@ -15,8 +15,9 @@ import { spawnSync } from 'node:child_process';
 import { forge } from 'archon:script';
 
 // Past this, the open wait is listed as `overdue_wait` for an operator. It stays open: a late
-// settle still meets it.
-const WITHIN_MINUTES = 90;
+// settle still meets it. Longer than a full run in a busy test queue, so that the queue alone
+// does not raise it.
+const WITHIN_MINUTES = 180;
 
 export function checksWait(change: string, at: 'head' | { revision: string }, event: 'checks' | 'tested' | 'turn' = 'checks') {
   const none = (why: string) => ({ waits: [], why });
