@@ -30,13 +30,13 @@ $INPUTS.earlier_rounds
 
 Read them before you judge. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
 
-The host policy says how this project wants what the host says about a change read. Read the pack's default at `$PACK_DIR/policy/host.md`. Then read the project's own at `$INPUTS.host_policy`, when one is named there. Where they differ, the project's wins. Start no check yourself: what this project has the factory start was started before you.
+The host policy says how this project wants what the host says about a change read. Read the pack's default at `$PACK_DIR/policy/host.md`. Then read the project's own at `$INPUTS.host_policy`, when one is named there. Where they differ, the project's wins. Start no check yourself: a full test run this project has the factory start is started after you, once you end `ready`.
 
-The project's full test run of this change (`{}` when the factory starts none):
+What the factory knows of the project's full test run of this change. A run it started earlier is in `run`:
 
 $INPUTS.full_run
 
-When it names a `url`, that run is part of what the host says: wait for it and judge it like any other check. It runs at the commit in its `head`, so read the checks there when the change is at another commit now: the change itself is the same at both, and only its landing branch was merged in since. Judge only that run by those checks, and everything else at the change's head now. A run whose `state` is `passed` was read before and stands; do not wait for it or look for it at the new head. Say in `full_run` how it stands. When it is `not_needed` or `not_started`, there is nothing to read of it: your `full_run` is `none`, and it holds nothing back.
+When there is a `run` and it names a `url`, that run is part of what the host says: wait for it and judge it like any other check. It runs at the commit in its `head`, so read the checks there when the change is at another commit now: the change itself is the same at both, and only its landing branch was merged in since. Judge only that run by those checks, and everything else at the change's head now. A run whose `state` is `passed` was read before and stands; do not wait for it or look for it at the new head. Say in `full_run` how it stands. When there is no `run`, or its `state` is `not_needed` or `not_started`, there is nothing to read of it: your `full_run` is `none`, and it holds nothing back.
 
 Use `archon forge` to read the host; run `archon forge --help` once to see what it offers. It reads a change's checks and the end of a failed check's log, the reviews and review threads on it, and whether it still merges with the branch it targets. Read nothing by scraping pages.
 

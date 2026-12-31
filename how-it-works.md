@@ -83,7 +83,7 @@ Three checks read every change; a later round reads only what changed since the 
 
 ## CI and reviews
 
-The host round reads what the project's own CI and the reviewers on the pull request say, and sends what must change back to the builder. When the project has a full test run of its own, and its host policy says this change needs it, the round starts that run first and waits for it.
+The host round reads what the project's own CI and the reviewers on the pull request say, and sends what must change back to the builder. When the project has a full test run of its own, and its host policy says this change needs it, the round starts that run once CI and the reviews passed, and waits for it.
 
 ## Landing
 

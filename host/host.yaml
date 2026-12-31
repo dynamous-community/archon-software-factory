@@ -29,7 +29,7 @@ inputs:
 
   full_run:
     default: "{}"
-    description: The project's full test run of this change, as the factory started or found it. `{}` when it starts none.
+    description: What the factory knows of the project's full test run of this change. A run it started earlier is in `run`.
 
 returns: { node: host, outcome: outcome }
 
