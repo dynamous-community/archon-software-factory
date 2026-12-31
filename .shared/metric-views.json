@@ -5,7 +5,6 @@
     "sf.round_notes": "Notes the checks left",
     "sf.review_rounds": "Check round number at each ending",
     "sf.landgate_would_land": "Changes the land policy would have landed without asking",
-    "sf.link_would_wait": "Items that would have waited on work outside their order",
     "sf.drain_proposed": "Issues the backlog drain proposed to take now",
     "sf.drain_picked": "Times the backlog drain picked an issue",
     "sf.drain_ordered": "Issues the backlog drain ordered",

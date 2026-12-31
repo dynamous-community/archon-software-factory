@@ -100,7 +100,7 @@ inputs:
       review, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
       workflows before you build or extend your factory. `off` (the default) skips them and
       their cost; the factory works the same. Judgments that are only an extra field on a stage that runs
-      anyway (the land gate's verdict, link's would_wait and would_follow) are always recorded.
+      anyway (the land gate's verdict, link's would_follow) are always recorded.
   drain_policy:
     section: Policies
     file: true

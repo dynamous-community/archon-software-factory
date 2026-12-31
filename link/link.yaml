@@ -121,7 +121,6 @@ nodes:
               why: { type: string }
             required: [to, kind, blocking, recorded, why]
         waits_on: { type: array, items: { type: string }, description: 'With waiting: the keys of the items this one waits on. You hold a recorded depends_on link to each. Empty otherwise.' }
-        would_wait: { type: array, items: { type: string }, description: 'The items outside the work order this item cannot be built before, which you did not wait on. Empty when none.' }
         would_follow:
           type: array
           description: 'Shadow. The other members of the work order that would change the same files as this item and whose key sorts before its key, so they would be built first. Nothing waits on them. Empty when none.'
@@ -135,7 +134,7 @@ nodes:
             required: [key, files, why]
         notes: { type: string, description: 'Anything worth saying that has no field here: how you searched, caveats, doubts.' }
         for_next: { type: string, description: 'Anything whoever plans this work needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, links, waits_on, would_wait, would_follow, notes, for_next]
+      required: [outcome, summary, links, waits_on, would_follow, notes, for_next]
 
   # The stage's result: what the agent ended with, and the item for
   # the plan stage that `place` starts. It decides nothing.
@@ -159,7 +158,6 @@ nodes:
         outcome,
         item: given.item,
         metrics: [
-          { name: 'sf.link_would_wait', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_wait ?? []).length },
           { name: 'sf.link_would_follow', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_follow ?? []).length },
         ],
       });
@@ -171,9 +169,8 @@ nodes:
         item: { type: string, description: 'The work item as text.' }
         links: { type: array, description: 'Every relation the stage found, and whether it is recorded.' }
         waits_on: { type: array, description: 'The keys of the items this one waits on.' }
-        would_wait: { type: array, description: 'Shadow: the items outside the work order this item cannot be built before. Nothing waits on them.' }
         would_follow: { type: array, description: 'Shadow: the members of the work order that would change the same files and would be built before this one, with the files and why. Nothing waits on them.' }
-      required: [outcome, item, links, waits_on, would_wait, would_follow]
+      required: [outcome, item, links, waits_on, would_follow]
 
   # An operator dropped the item: its issue says why. The run ends the item only when it
   # completes, so after the comment is written.
