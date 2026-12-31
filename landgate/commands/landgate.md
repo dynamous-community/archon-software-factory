@@ -46,7 +46,7 @@ The project's land policy says which changes may land without an ask. It is belo
 
 $policy.output
 
-When what delivery ended with holds a `full_run`, that is the project's full test run of this change. Its state is printed in your ask by a script, so do not repeat it. Unless it is `passed` or `not_needed`, an operator is asked whatever the policy says: say what the run leaves unproved, and recommend what to do about it. `land` with a condition in its words, such as "once the full run is green", has the land stage wait for that run after someone ran it again on the host. `send-back` has the builder act, for example by merging the landing branch when the run's own file is missing from this branch.
+When what delivery ended with holds a `full_run`, that is the project's full test run of this change. Its state is printed in your ask by a script, so do not repeat it. Unless it is `passed` or `not_needed`, an operator is asked whatever the policy says: say what the run leaves unproved, and recommend what to do about it. `land` with a condition in its words, such as "once the full run is green", has the land stage wait for that run after someone ran it again on the host. `send-back` has the builder act on the change. The run tested the other changes in `members` too, and each of them has its own ask.
 
 Which commits on the change our checks read, worked out from the item's runs and git before you started:
 

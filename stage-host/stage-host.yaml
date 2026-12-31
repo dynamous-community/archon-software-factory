@@ -2,8 +2,8 @@ name: stage-host
 description: |
   Delivery as three stages, stage three: one read of what the place the change is proposed
   says about it. When that read finds nothing against the change, the project names a full test
-  run and the change needs one, a script starts it and the round waits for it. Ready ends
-  delivery; a finding goes back to the builder through the pack's bindings, and the host is
+  run and the change needs one, it goes to the full-run stage, and the host is read again when
+  that run has finished. Ready ends delivery; a finding goes back to the builder through the pack's bindings, and the host is
   read again after the fix.
 
 inputs:
@@ -27,6 +27,10 @@ inputs:
     history_of: stage-host
     reset_on: plan
     description: Every earlier run of this stage on the item since it was last planned, oldest first, with its result, its asks and their answers.
+  full_runs:
+    history_of: full-run
+    reset_on: plan
+    description: Every run of the full-run stage on the item since it was last planned, oldest first, with the full test run it put the change in.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
@@ -35,7 +39,8 @@ inputs:
 # conflicts with its target gets no checks, so the `conflict` node ends it `behind` instead:
 # `stage-build-after-host-behind` brings it up to date, with no start limit, so a moved
 # landing branch costs no round. A change that is only behind but green goes on `ready`.
-# A full test run that still goes is one of those checks; it is waited for at its own commit.
+# `full_run` starts the full-run stage, which puts the change in the project's next full test run
+# and leaves the wait on it; `stage-host-after-full-run` starts this stage when that has finished.
 # A round whose every finding is a stale generated file with a declared generator ends
 # `regenerate` (the `regenerate` node): `stage-build-after-host-regenerate` has the builder
 # run the generator, with no start limit, so a fix that needs no judgment costs no round.
@@ -81,6 +86,7 @@ display:
     return: { label: returned, story: CI or a review sent it back }
     behind: { label: behind its branch, story: "It conflicts with the branch it targets, so CI cannot run: it went back to be brought up to date, which costs no round" }
     regenerate: { label: regenerate, story: "CI was red only on generated files that were stale: it went back to run their generator, which costs no round" }
+    full_run: { label: to the full run, story: "CI and the reviews passed: it went to the project's full test run" }
     waiting: { label: waiting on CI, story: "CI was still running; the host round reads it again when it settles" }
   phases:
     - label: Host round
@@ -92,7 +98,6 @@ display:
     - label: Full test run
       cards:
         - { title: Needs a full run, text: "Reads, by the host policy, whether this change needs the project's full test run. A change that was run or judged before is not judged again", icon: list-checks, kind: agent, covers: [policy, needed] }
-        - { title: Start the run, text: "Starts it with the project's own command, once for the same change, when CI and the reviews passed", icon: play, kind: script, covers: [started] }
     - label: Round ends
       cards:
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
@@ -124,6 +129,7 @@ nodes:
       change: $INPUTS.change
       onto: $onto.output
       earlier_rounds: $INPUTS.earlier_rounds
+      full_runs: $INPUTS.full_runs
     output_format:
       type: object
       properties:
@@ -170,9 +176,8 @@ nodes:
     with:
       last: $conflict.output
 
-  # The full run costs the most, so it starts only on a change the host has nothing against: a
-  # change that goes back to its builder never starts one. The round then ends `waiting`, and
-  # the next one reads the run.
+  # The full run costs the most, so only a change the host has nothing against goes to it: one that
+  # goes back to its builder never joins one. The round then ends `full_run`.
   # The host policy as the landing branch has it, so no change is judged by its own edit of it.
   - id: policy
     display: { label: Reads the host policy on the landing branch }
@@ -200,22 +205,6 @@ nodes:
         needed: { type: boolean }
         why: { type: string, description: 'One sentence: what in the change decides it.' }
       required: [needed, why]
-
-  # The agent above answers yes or no; the command is the setting's, and only this script runs it.
-  - id: started
-    display: { label: Starts the full run }
-    depends_on: [known, regenerate, needed]
-    when: "$regenerate.output.outcome == 'ready'"
-    trigger_rule: none_failed_min_one_success
-    runtime: bun
-    mutates_checkout: false
-    script: full-run-start
-    with:
-      command: $INPUTS.full_run_command
-      change: $INPUTS.change
-      onto: $onto.output
-      known: $known.output
-      judged: { from: $needed.output, if_skipped: "" }
 
   # Whether the start a return needs is used up: a return goes to the builder twice on an
   # item by itself.
@@ -264,7 +253,7 @@ nodes:
 
   - id: end
     display: { label: Hands the change on }
-    depends_on: [limit, exhausted, known, started]
+    depends_on: [limit, exhausted, known, needed]
     # A failed verdict or round count skips this node instead of running it against outputs
     # that do not exist, so the run reports the original failure and nothing else. A rounds
     # judgment skipped by its own `when:` still lets it run.
@@ -280,7 +269,7 @@ nodes:
       exhausted: { from: $exhausted.output, if_skipped: "" }
       checked: $INPUTS.checked
       full_run: $known.output
-      begun: { from: $started.output, if_skipped: "" }
+      needed: { from: $needed.output, if_skipped: "" }
       next: ""   # build stage only
       already: ""   # build stage only
       # What the builder gets when the host returns the change. The builder's prompt is the
@@ -294,13 +283,13 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [ready, return, behind, regenerate, waiting, ask] }
+        outcome: { type: string, enum: [ready, return, behind, regenerate, full_run, waiting, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
         noticed: { type: array, description: 'What the last check noticed that this change did not cause. The discoveries stage starts from it.' }
         round: { type: integer, description: 'Which run of this stage on the item this is, counted since the item was last planned.' }
-        full_run: { type: object, description: 'The project''s full test run of this change: its state, its address, the commit it is at, and why the change needs it or needs none. Absent when the project starts none.' }
+        full_run: { type: object, description: 'The project''s full test run of this change: its state, its address, the commit it tests, the changes in it, and why this change needs it or needs none. Absent when the project starts none.' }
         last_round: { type: object, description: 'Shadow: what the exhausted judgment says one narrowed round would have done. Only when the rounds are used up.' }
         returned: { type: string, description: 'What goes back to the builder: what the host said, and the ask when the run ends with one.' }
       required: [outcome, change, summary, for_next, noticed, round, returned]

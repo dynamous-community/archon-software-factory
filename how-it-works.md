@@ -11,7 +11,7 @@ groups:
   - name: Checks
     blurb: Checks, CI and PR reviews, catching up, and reviewing others' PRs
     kind: check
-    stages: [stage-check, stage-host, catchup, inspect]
+    stages: [stage-check, stage-host, full-run, catchup, inspect]
   - name: Landing
     blurb: Gate, merge, and what follows the merge
     kind: merge
@@ -83,7 +83,9 @@ Three checks read every change; a later round reads only what changed since the 
 
 ## CI and reviews
 
-The host round reads what the project's own CI and the reviewers on the pull request say, and sends what must change back to the builder. When the project has a full test run of its own, and its host policy says this change needs it, the round starts that run once CI and the reviews passed, and waits for it.
+The host round reads what the project's own CI and the reviewers on the pull request say, and sends what must change back to the builder. When the project has a full test run of its own, and its host policy says this change needs it, the change goes to that run once CI and the reviews passed.
+
+One full run goes at a time, and it tests changes together. While it goes, the changes that become ready gather. When it ends, all of them, up to a number the project sets, go into the next one, merged into the landing branch as it is then. When none goes, a change goes at once, also alone. After a green run each change goes on to its own land gate. When one of them is declined there, the others still land, although they were only tested together with it: each had its own checks green alone. After a red one each change reads the failure against its own code: the one that caused it goes back to its builder, and the others go into the next run. A run that no change in it caused to fail, such as one a flaky job turned red, is repeated once by itself; after that you are asked. A change that was in two red runs it did not cause is tested alone after that.
 
 ## Landing
 
