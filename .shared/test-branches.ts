@@ -70,6 +70,36 @@ export function runOn(ref: Ref, branch: TestBranch): { state: 'going' | 'ended';
   return { state: checks === 'open' ? 'going' : 'ended', record };
 }
 
+/** The pull request of a change and its branch, when origin holds that branch at `at`. */
+export function proposedAt(url: string, at: string): { ref: Ref } | { not: string } {
+  const where = forge('resolve', { remote: url, web: true });
+  if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') return { not: 'The change names no pull request on the forge.' };
+  const ref = { repo: where.repo, number: where.subject.number };
+  const pr = forge('pr.view', { selector: { kind: 'number', ref } })?.pr;
+  if (!pr) return { not: 'The forge gave no pull request for the change.' };
+  if (pr.state !== 'open') return { not: `The pull request is ${pr.state}.` };
+  const here = git('ls-remote', 'origin', `refs/heads/${pr.head}`).split('\t')[0];
+  if (pr.head_revision !== at || here !== at)
+    return { not: `The branch ${pr.head} is not at the commit our checks approved: the pull request is at ${pr.head_revision ?? 'no commit'}, and this repository has the branch at ${here || 'no commit'}.` };
+  git('fetch', '-q', 'origin', at);
+  return { ref };
+}
+
+/** The tree of `commit` merged into `onTop`, with a commit to merge the next one into. */
+export function merged(onTop: string, commit: string): { commit: string; tree: string } | { conflicts: string[] } {
+  const ran = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', onTop, commit], { encoding: 'utf8' });
+  const [tree, ...conflicts] = (ran.stdout ?? '').trim().split('\n');
+  if (ran.status === 1) return { conflicts };
+  if (ran.status !== 0) throw new Error(`git merge-tree ${onTop} ${commit}: ${ran.stderr}`);
+  return { commit: commitOf(tree, onTop, commit), tree };
+}
+
+// The message names no change: a host would show the test branch on each one's page.
+export function commitOf(tree: string, ...parents: string[]): string {
+  return git('-c', 'user.name=archon-full-run', '-c', 'user.email=full-run@localhost', 'commit-tree', tree,
+    ...parents.flatMap(parent => ['-p', parent]), '-m', 'Test finished changes together');
+}
+
 export type Listed = {
   item: { key: string };
   run: { id: string; status: string; pack: { key: string; workflow: string } | null } | null;

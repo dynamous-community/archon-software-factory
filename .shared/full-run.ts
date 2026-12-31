@@ -35,6 +35,25 @@ export type FullRun = {
 
 export type Member = { item: string; change: string; head: string; since: string; reds: number };
 
+/** A change that waits for a run, with what a choice between them can go by. */
+export type Waiting = Member & {
+  files: string[];
+  /** Why it cannot be tested now: its branch is not at the approved commit, or it conflicts with the landing branch. Empty when it can. */
+  not_now: string;
+  /** The items it conflicts with. */
+  conflicts_with: string[];
+};
+
+/** Which changes the next run tests, in the order they are merged, and why each other one waits. */
+export type Choice = { members: string[]; left_out: { item: string; why: string }[] };
+
+/** What the full-run stage found before anything is chosen or started. */
+export type Found =
+  | { state: 'not_started'; said: string }
+  | { state: 'behind'; files: string[] }
+  | { state: 'in_run' | 'goes_without'; at: string; url: string; members: Member[] }
+  | { state: 'choose'; newest: string; limit: number; waiting: Waiting[] };
+
 /** After this many runs that another change turned red, a change is tested alone. */
 export const REDS_BEFORE_ALONE = 2;
 

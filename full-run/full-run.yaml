@@ -30,7 +30,7 @@ inputs:
 # run, and `stage-host-after-full-run` starts the host round when it has finished. `turn`: the run
 # goes without the change, and `full-run-after-full-run` starts this stage again.
 returns:
-  node: gather
+  node: start
   outcome: outcome
   waits: waits
   summary: summary
@@ -46,7 +46,7 @@ display:
   phases:
     - label: Full test run
       cards:
-        - { title: Join or start a run, text: "Merges the finished changes that wait into the landing branch and starts the full test run on that. While a run goes, waits for it to end", icon: list-checks, kind: script, covers: [onto, gather] }
+        - { title: Join or start a run, text: "Merges the finished changes that wait into the landing branch and starts the full test run on that. While a run goes, waits for it to end", icon: list-checks, kind: script, covers: [onto, look, choose, start] }
   results: { change: /change }
 
 nodes:
@@ -56,15 +56,65 @@ nodes:
     bash: |
       echo "$BASE_BRANCH"
 
-  - id: gather
-    display: { label: Joins or starts a full run }
+  # What waits and what goes, as facts. Read again when the stage is resumed, and so is the choice:
+  # another start may have made a run meanwhile.
+  - id: look
+    display: { label: Reads which changes wait and which run goes }
     depends_on: [onto]
     runtime: bun
     mutates_checkout: false
-    script: gather
+    always_run: true
+    script: look
     with:
       command: $INPUTS.full_run_command
       size: $INPUTS.full_run_size
+      change: $INPUTS.change
+      onto: $onto.output
+      rounds: $INPUTS.rounds
+    output_format:
+      type: object
+      properties:
+        state: { type: string, enum: [not_started, behind, in_run, goes_without, choose] }
+        waiting: { type: array, description: 'With choose: every change that waits for a run, with its item, pull request, approved commit, since when it waits, the runs others turned red, the files it touches, why it cannot go now, and which it conflicts with.' }
+        limit: { type: integer, description: 'With choose: how many changes the run may test.' }
+      required: [state]
+
+  # Which of them go, from those facts alone. `start` checks the choice before it acts on it.
+  - id: choose
+    display: { label: Chooses the changes for the next run }
+    depends_on: [look]
+    when: "$look.output.state == 'choose'"
+    runtime: bun
+    mutates_checkout: false
+    always_run: true
+    script: choose
+    with:
+      found: $look.output
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        members: { type: array, items: { type: string }, description: 'The items whose changes the run tests, in the order they are merged.' }
+        left_out:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties: { item: { type: string }, why: { type: string } }
+            required: [item, why]
+      required: [members, left_out]
+
+  - id: start
+    display: { label: Joins or starts a full run }
+    depends_on: [onto, look, choose]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    mutates_checkout: false
+    script: start
+    with:
+      found: $look.output
+      chosen: { from: $choose.output, if_skipped: "" }
+      command: $INPUTS.full_run_command
       change: $INPUTS.change
       onto: $onto.output
       rounds: $INPUTS.rounds
@@ -76,4 +126,5 @@ nodes:
         summary: { type: string }
         returned: { type: string, description: 'With behind: what the builder must bring up to date. Empty otherwise.' }
         full_run: { type: object, description: 'The full test run this change is in or waits behind: its state, its address, the commit it tests, and the changes in it.' }
+        left_out: { type: array, description: 'When this run of the stage started one: each change that waits and is not in it, as its item, and why.' }
       required: [outcome, change, summary, returned, full_run]
