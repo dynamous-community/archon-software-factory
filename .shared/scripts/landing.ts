@@ -65,7 +65,9 @@ const merged = gate ? null : parse('merged');
 // The land stage reads it from the combined-tree check, which merged that head in.
 const readHead = gate ? String(parse('unchecked')?.head ?? '') : String(parse('combined')?.head ?? merged?.head ?? '');
 // Land only: the landing branch is red and this change is not its repair. The stage waits on
-// the branch, and `land-after-branch-green` starts it again the first time its head is green.
+// the branch, and `land-after-branch-green` starts it again once a commit since the red one
+// (`since_commit`) is the newest that finished there and is green: the rule that held it. A
+// wait for a green head would go on for as long as changes land faster than the checks run.
 // A day of red makes the wait overdue, which attention lists.
 const held = gate ? null : parse('held');
 // Land only: the change was already merged when the stage began; the landing ends `landed`.
@@ -88,7 +90,7 @@ const waitAt = merged ? '' : String(last.wait_at ?? '').trim();
 const waiting = !gate && !isHeld && String(merged?.outcome ?? last.outcome ?? '') === 'waiting';
 const waited = !waiting ? { waits: [], why: '' } : waitAt ? waitElsewhere(waitAt) : checksWait(change, 'head');
 const waits = isHeld
-  ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, within_minutes: BRANCH_WAIT_MINUTES }]
+  ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, since_commit: String(held.at), within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
 const decided = gate ? (carried ? 'land' : shadow || unapproved || unproved ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : order && order.outcome !== 'go' ? String(order.outcome) : pushed ? 'moved' : String(merged?.outcome ?? last.outcome ?? '');
 const ended = decided === 'waiting' && !waits.length ? 'ask' : decided;

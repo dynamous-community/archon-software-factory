@@ -4,8 +4,8 @@
 // branch's state. While the head's checks have not settled, the newest older commit where
 // they all finished decides. While it is red, only its repair lands (see .shared/repair.ts):
 // every other change ends the land stage waiting on the branch, and the engine starts it again
-// the first time the branch's head settles green. Landing more on a red branch piles changes
-// onto a failure nobody can attribute any more.
+// once the newest finished commit since the red one is green. Landing more on a red branch
+// piles changes onto a failure nobody can attribute any more.
 //
 // Known gap: an older commit is read with every run on it, a schedule's included, because the
 // forge reads only a branch's head as its pushes ran it.
