@@ -83,8 +83,8 @@ change proposed; that plans and builds it a second time.
 The link stage, an agent, decides after triage whether an item can be built now, and
 records the links itself. Never record or end a link by hand, and never treat `depends_on`
 in an order as required: it is only what the person already knows. An item that waits
-holds a `depends_on` link to each item it waits on: another member of its work order or
-split, or what its order states. `archon workflow runs --item <key>` shows the links; the
+holds a `depends_on` link to each item it waits on: any item on its way in the factory that
+blocks it, or what its order states. `archon workflow runs --item <key>` shows the links; the
 last link run's result has the keys in `waits_on`.
 
 When one of those items lands, the link stage runs again on the waiting item and plan

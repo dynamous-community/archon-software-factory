@@ -51,10 +51,12 @@ A recorded `depends_on` is what starts this stage on this item again when the ot
 
 ## Decide
 
-A dependency is blocking when this item cannot be built or judged before the other has landed: it uses what the other adds, or changes what the other replaces. It is not blocking when this item would only be better, tidier or easier after it. Waiting costs days, so when the item can be built today on the code as it is, it does not wait.
+A dependency is blocking when this item cannot be built or judged before the other has landed: it uses what the other adds, or changes what the other replaces. It is not blocking when this item would only be better, tidier or easier after it. Waiting costs days, so when the item can be built today on the code as it is, it does not wait. An item whose text asks to be built after another often names an order its author would like. Judge from the code whether it blocks.
 
-- **A blocking dependency on another member of its work order, or one its order states**: check the other item. Landed: it does not wait. Still on its way: record `depends_on` and wait. Ended without landing (dropped, sent back to shaping, judged as not to be built, split, a plan that stopped), or never ordered at all: nothing will land it, so never wait on it silently. Leave an ask. Say in the context how the other item ended. Recommend an option only when the code tells you whether this item can be built without it.
-- **A blocking dependency on an item outside its work order that no order states**: do not record it and do not wait on it. Name it in `would_wait`.
+- **A blocking dependency**: check the other item, whether or not it is in this item's work order.
+  - Landed: this item does not wait for it.
+  - Still on its way in the factory: record `depends_on` and wait. First read whether that item already waits on this one, and read it once more after you recorded the link, since both can be linked at the same time. When each waits on the other, neither ever starts: end your link and leave an ask that says what each needs from the other.
+  - Ended without landing (dropped, sent back to shaping, judged as not to be built, split, a plan that stopped), or never ordered at all: nothing here will land it, so never wait on it silently. An item without an `order` run was never ordered. That includes a pull request the factory only reviews (its runs are `inspect`): the factory does not see its merge, so an item that waited on it would never go on. Leave an ask. Say in the context how the other item ended, or that nobody ordered it and what would land it. Recommend an option only when the code tells you whether this item can be built without it.
 - **A dependency that is not blocking**: name it in `links` and record nothing.
 - **The same work as another item, or a part of one**: say what each covers. Inside the work order, record `duplicate_of` or `part_of`. Which of two overlapping items stays is the maintainers' call: leave an ask, and say in its context what each option means for the two items.
 
