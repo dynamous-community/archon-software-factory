@@ -3,8 +3,8 @@ description: |
   Land one ready change on its landing branch. First a script reads whether the landing
   branch is red: the checks the land policy says must hold there after a landing failed at
   its head, counting only the runs pushes to the branch started. While it is red, only the
-  branch's repair lands; any other change ends waiting on the branch, and starts again the
-  first time its head is green. Then a script checks the tree that would land: the landing
+  branch's repair lands; any other change ends waiting on the branch, and starts again once
+  the newest finished commit since the red one is green. Then a script checks the tree that would land: the landing
   branch as it is now with the change merged in, in a throwaway
   worktree, with the command the land policy names (with no host, or on a host that reports
   no checks at the change's head, the declared check). Nothing lands that no check read.
@@ -180,7 +180,8 @@ nodes:
 
   # Nothing but the repair lands on a red branch. `hold` reads the branch; while it is red and
   # this change is not its repair, the stage ends `held` with a wait on the branch, and
-  # `land-after-branch-green` starts it again the first time the branch's head settles green.
+  # `land-after-branch-green` starts it again once the newest finished commit
+  # since the red one is green.
   - id: hold
     display: { label: Reads whether the landing branch is red }
     depends_on: [onto, command]

@@ -1076,8 +1076,8 @@ bindings:
       change: { input: change }
   # The land stage found the change's checks still running and left a wait on them; when they
   # settle, the same stage starts again in the same checkout and reads them.
-  # The land stage found its landing branch red and left a wait on the branch; the first time
-  # the branch's head settles green, the same stage starts again in the same checkout.
+  # The land stage found its landing branch red and left a wait on the branch; once the newest
+  # finished commit since the red one is green, the same stage starts again in the same checkout.
   land-after-branch-green:
     workflow: land
     resource: land
