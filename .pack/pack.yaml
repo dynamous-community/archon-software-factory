@@ -97,10 +97,10 @@ inputs:
       Whether the factory runs its shadows: judgments and workflows that run beside the
       factory and record what they would have done, to test behaviour before it is turned on
       (split's cut
-      review, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
+      review, the landing order, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
       workflows before you build or extend your factory. `off` (the default) skips them and
       their cost; the factory works the same. Judgments that are only an extra field on a stage that runs
-      anyway (the land gate's verdict, link's would_follow) are always recorded.
+      anyway (the land gate's verdict) are always recorded.
   drain_policy:
     section: Policies
     file: true
@@ -910,6 +910,20 @@ bindings:
       answers: { item: answers }
       change: { result: /change }
       delivered: { result: "" }
+  # The landing-order shadow, since 2026-12-31: beside the land gate, an agent looks at every
+  # open change and records how all of them would land with the least rework. It observes, so
+  # nothing waits for it.
+  land-order-after-stage-host:
+    workflow: land-order
+    resource: land-order
+    capacity: 2
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: ready
+    inputs:
+      item: { input: item }
+      change: { result: /change }
   # One landing at a time: the second change is read against a branch that has the first.
   land-after-landgate:
     workflow: land

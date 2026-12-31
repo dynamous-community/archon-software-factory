@@ -183,8 +183,6 @@ Runs that started before the update finish on the pack revision they started wit
 
 - Nothing enters on its own unless the project sets `drain: auto`: every item is ordered by
   an operator, by hand, by label, or by approving a drain's list.
-- A member of a work order on the same files as another waits for nothing: the link stage
-  names it as `would_follow` (shadow).
 - A waiting item is told when what it waits on ends, not when it only sits.
 - A work order is reported once, when its last member is done (`order-done`; the report is in
   that run's result and a notice). A member ended by hand starts no report: start

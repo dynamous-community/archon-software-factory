@@ -32,7 +32,6 @@ The record of the order says in which sequence its members landed and why. In `s
 
 - `behind`: how many of its land runs ended `behind`, the landing branch had moved and it no longer merged;
 - `behind_after`: the other members whose landing put it behind. A land run that ended `behind` names the files that conflict; the member that landed last before that run and changed those files is the one. Empty when you cannot tell which;
-- `would_follow`: the keys its last link run named in `would_follow`, the members it judged would change the same files and would be built first. Its why is in that result;
 - `why`: in one sentence, why it landed where it did: it waited on a member it depends on, it was built after a member on the same files, or it was ready then.
 
 Write the same sequence into the report, as a short list.
