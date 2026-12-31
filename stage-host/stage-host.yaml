@@ -36,7 +36,8 @@ inputs:
 # next: the pack's asks-settled bindings name them.
 # `waiting` ends the run with a wait on the change's checks at its head; the
 # `stage-host-after-checks` binding starts this stage again when they settle. A change that
-# conflicts with its target gets no checks, so the `conflict` node ends it `behind` instead:
+# conflicts with its target gets no checks and cannot land, so the `conflict` node ends a
+# `waiting` or `ready` round of it `behind` instead:
 # `stage-build-after-host-behind` brings it up to date, with no start limit, so a moved
 # landing branch costs no round. A change that is only behind but green goes on `ready`.
 # `full_run` starts the full-run stage, which puts the change in the project's next full test run
@@ -85,7 +86,7 @@ display:
     ready: { label: ready, story: CI and the reviews passed }
     return: { label: returned, story: CI or a review sent it back }
     narrowed: { label: one narrowed round, story: "The rounds were used up, and the host round sent it back once more for fixes it named, instead of asking you" }
-    behind: { label: behind its branch, story: "It conflicts with the branch it targets, so CI cannot run: it went back to be brought up to date, which costs no round" }
+    behind: { label: behind its branch, story: "It conflicts with the branch it targets, so it cannot land: it went back to be brought up to date, which costs no round" }
     regenerate: { label: regenerate, story: "CI was red only on generated files that were stale: it went back to run their generator, which costs no round" }
     full_run: { label: to the full run, story: "CI and the reviews passed: it went to the project's full test run" }
     waiting: { label: waiting on CI, story: "CI was still running; the host round reads it again when it settles" }
@@ -152,9 +153,9 @@ nodes:
       earlier_rounds: $INPUTS.earlier_rounds
       full_run: $known.output
 
-  # A round that would wait on checks the host never runs: a pull request that conflicts with
-  # the branch it targets gets none. It ends `behind` instead; every node after this reads
-  # its result as the round's.
+  # A `ready` or `waiting` round of a change that conflicts with the branch it targets ends
+  # `behind` instead: it cannot land, and the host runs no checks on it. Every node after
+  # this reads its result as the round's.
   - id: conflict
     display: { label: Reads whether it still merges }
     depends_on: [rounds]
