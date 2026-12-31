@@ -28,7 +28,8 @@
 // word on whether the change needs one, empty when it was not asked. A `ready` round of a change
 // that needs a run and has none that stands ends `full_run`, which starts the full-run stage. So does
 // one whose run failed because of another change in it; a run that tested this change alone cannot,
-// so that reads as `broken` and the land gate asks. The land gate, the full-run stage and later
+// so that reads as `broken`. A `broken` run is repeated once by itself, when it was the first run that ended
+// red without this change's fault; after that the land gate asks. The land gate, the full-run stage and later
 // host rounds read the record. A run is waited for at the commit it tests.
 import { execFileSync } from 'node:child_process';
 import { emit, input, recordChange } from 'archon:script';
@@ -73,7 +74,7 @@ const unproven = said !== 'already_holds' ? ''
 
 // A build names the stage that reads the change next, which the build agent does not know.
 const fullRun = stage === 'stage-host' ? fullRunNow() : null;
-const goesToRun = said === 'ready' && (fullRun?.state === 'needed' || fullRun?.state === 'other');
+const goesToRun = said === 'ready' && (['needed', 'other'].includes(fullRun?.state ?? '') || (fullRun?.state === 'broken' && fullRun.reds === 1));
 const outcome = already?.merged ? 'merged' : unproven ? 'ask' : narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : goesToRun ? 'full_run' : said;
@@ -90,6 +91,7 @@ const summary = narrowed
   ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
   : [!goesToRun ? '' : fullRun?.state === 'other'
       ? `The full test run ${fullRun.url} failed because of another change in it (${(fullRun.caused_by ?? []).join(', ') || 'not named'}), so this change goes into the next one.`
+      : fullRun?.state === 'broken' ? `The full test run ${fullRun.url} proved nothing, and no change in it caused that, so it is repeated once. ${fullRun.said}`
       : 'The host has nothing against the change, so it goes to the full test run.',
     String((already?.merged && already.why) || last.summary || last.stop || '')].filter(Boolean).join(' ');
 
@@ -217,7 +219,9 @@ function fullRunNow(): FullRun | null {
     const read = last.full_run;
     if (run.state === 'not_started' || !read || read.state === 'none') return run;
     const state = read.state === 'other' && (run.members ?? []).length < 2 ? 'broken' : read.state;
-    return { ...run, state, said: String(read.said ?? ''), ...(state === 'other' ? { reds: (run.reds ?? 0) + 1, caused_by: read.caused_by ?? [] } : {}) };
+    // Counted at the first reading only: the host round reads a `broken` run again when it had to wait for other checks.
+    const reds = (run.reds ?? 0) + (run.state === 'running' && ['other', 'broken'].includes(state) ? 1 : 0);
+    return { ...run, state, reds, said: String(read.said ?? ''), ...(state === 'other' ? { caused_by: read.caused_by ?? [] } : {}) };
   }
   const judged = known?.state === 'judged' ? known : parse('needed');
   if (said !== 'ready' || !known || !judged) return null;

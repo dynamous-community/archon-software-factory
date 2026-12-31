@@ -8,6 +8,10 @@
 // merged into the landing branch as it is now, pushed as a test branch, and the project's command
 // is started on it.
 //
+// A green run counts for every change in it, also when one of them is then declined at its land gate:
+// the others land without having been tested without it, which is accepted because each had its own
+// checks green alone.
+//
 // The command is the `full_run_command` setting as it stands on the landing branch: no agent
 // writes, picks or sees a word of it. Only a branch origin holds, at the commit our checks
 // approved, goes into a run, so nothing from a fork does. A command that fails, names no run or
@@ -83,7 +87,7 @@ function checked({ waiting, limit }: Extract<Found, { state: 'choose' }>, { memb
   if (new Set(members).size !== members.length) throw wrong('it names a change twice.');
   if (chosen.length > limit) throw wrong(`it names ${chosen.length} changes, and a run tests at most ${limit}.`);
   const due = chosen.find(one => one.reds >= REDS_BEFORE_ALONE);
-  if (due && chosen.length > 1) throw wrong(`${due.item} was in ${due.reds} runs others turned red, so it is tested alone.`);
+  if (due && chosen.length > 1) throw wrong(`${due.item} was in ${due.reds} red runs it did not cause, so it is tested alone.`);
   return chosen;
 }
 

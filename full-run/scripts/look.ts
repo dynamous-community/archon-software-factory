@@ -5,10 +5,14 @@
 // run goes, and `waiting` holds the facts about every change that waits for one, this one too.
 //
 // Who waits is read from the engine, who is in a run from the test branch's parents. When this
-// change's own last run was red and its host round named the cause, the changes of that run whose
-// host rounds still read it wait too, except the named ones, so that the others go together.
+// change's own last run was red and its host round named the cause, or said that no change caused
+// it, the changes of that run whose host rounds still read it wait too, except the named ones, so
+// that they go together.
 //
-// Inputs: `command`, the `full_run_command` setting; `size`, the most changes one run may test;
+// A run whose end started this stage has ended, also when its checks read as going again because
+// someone ran a job again: another wait at that commit might never be met.
+//
+// Inputs: `woken`, the wait that was met, empty when none was; `command`, the `full_run_command` setting; `size`, the most changes one run may test;
 // `change`; `onto`, the landing branch; `rounds`, every host round on the item, the last of which
 // said that the change needs a run.
 import { emit, input, item, runResult } from 'archon:script';
@@ -25,6 +29,7 @@ const own = item()?.item;
 if (!own) throw new Error('This stage runs on an item: it reads who else waits from the project the item is in.');
 const { key, projectKey } = own;
 
+const woken: { about?: unknown } | null = JSON.parse(input('woken') || 'null');
 const rounds: { result?: { full_run?: FullRun } | null }[] = JSON.parse(input('rounds') || '[]');
 const asked = rounds.at(-1)?.result?.full_run;
 const head = git('rev-parse', 'HEAD');
@@ -40,14 +45,15 @@ function look(): Found {
   if ('conflicts' in clean) return { state: 'behind', files: clean.conflicts };
 
   const newest = testBranches()[0];
-  const last = newest ? runOn(mine.ref, newest) : { state: 'none' as const };
+  const read = newest ? runOn(mine.ref, newest) : { state: 'none' as const };
+  const last = read.state === 'going' && woken?.about === newest.commit ? { ...read, state: 'ended' as const } : read;
   if (newest && last.state !== 'none') {
     const content = contentOf(head, tip);
     const inside = changesIn(newest).some(commit => commit === head || contentOf(commit, tip) === content);
     // A second wait at a commit whose result the item was already woken for is never met.
-    const read = rounds.some(round => round.result?.full_run?.at === newest.commit);
+    const seen = rounds.some(round => round.result?.full_run?.at === newest.commit);
     const run = { at: newest.commit, url: last.record.url, members: last.record.members ?? [] };
-    if (inside && !read) return { state: 'in_run', ...run };
+    if (inside && !seen) return { state: 'in_run', ...run };
     if (last.state === 'going') return { state: 'goes_without', ...run };
   }
 
@@ -67,8 +73,9 @@ function waits(entry: Listed, before: { commit: string; members: Member[] } | nu
     const run = value?.full_run;
     return value?.change && run?.since && run.onto === onto ? [{ item: entry.item.key, change: value.change, head: run.head, since: run.since, reds: run.reds ?? 0 }] : [];
   }
-  const cause = asked?.state === 'other' && asked.at === before?.commit ? asked.caused_by ?? [] : [];
-  const member = cause.length ? before?.members.find(other => other.item === entry.item.key) : undefined;
+  const cause = asked?.caused_by ?? [];
+  const cleared = asked?.at === before?.commit && (asked?.state === 'broken' || cause.length > 0);
+  const member = cleared ? before?.members.find(other => other.item === entry.item.key) : undefined;
   if (!member || cause.includes(member.change) || !stillReads(entry, before!.commit)) return [];
   // One due to be tested alone waits until its own host round has cleared it.
   return member.reds + 1 < REDS_BEFORE_ALONE ? [{ ...member, reds: member.reds + 1 }] : [];

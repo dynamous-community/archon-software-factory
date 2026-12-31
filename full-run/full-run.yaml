@@ -22,6 +22,9 @@ inputs:
   builder_reply:
     default: ""
     description: What the builder says it did about that. Passed on to the host round.
+  woken:
+    default: ""
+    description: The wait that was met, when the end of a run started this stage. That run has ended, whatever its checks read now.
   rounds:
     history_of: stage-host
     description: Every host round on the item, oldest first. The last one said why the change needs a run; the others say which runs were read.
@@ -70,12 +73,13 @@ nodes:
       size: $INPUTS.full_run_size
       change: $INPUTS.change
       onto: $onto.output
+      woken: $INPUTS.woken
       rounds: $INPUTS.rounds
     output_format:
       type: object
       properties:
         state: { type: string, enum: [not_started, behind, in_run, goes_without, choose] }
-        waiting: { type: array, description: 'With choose: every change that waits for a run, with its item, pull request, approved commit, since when it waits, the runs others turned red, the files it touches, why it cannot go now, and which it conflicts with.' }
+        waiting: { type: array, description: 'With choose: every change that waits for a run, with its item, pull request, approved commit, since when it waits, the red runs it did not cause, the files it touches, why it cannot go now, and which it conflicts with.' }
         limit: { type: integer, description: 'With choose: how many changes the run may test.' }
       required: [state]
 

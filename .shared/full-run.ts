@@ -6,7 +6,7 @@
 // The host round writes `not_needed` (the host policy asks for none), `needed`, and what it read
 // of a run: `passed`, `failed` (because of this change), `other` (because of another change in
 // the run, so this one goes into the next) and `broken` (it proved nothing, and no change in it is
-// the cause). The full-run stage writes `gathering` (a run without this change goes; the change
+// the cause: repeated once by itself, then an operator is asked). The full-run stage writes `gathering` (a run without this change goes; the change
 // is in the next), `running` (it is in the run) and `not_started`.
 export type FullRun = {
   state: 'not_needed' | 'needed' | 'gathering' | 'not_started' | 'running' | 'passed' | 'failed' | 'other' | 'broken';
@@ -27,7 +27,7 @@ export type FullRun = {
   onto?: string;
   /** When the change was first ready for a run. The longest waiting goes first. */
   since?: string;
-  /** How many runs of this same change were red because of another change. */
+  /** How many runs of this same change ended red without its fault: `other` or `broken`. */
   reds?: number;
   /** With `other`: the changes in the run that caused it. */
   caused_by?: string[];
@@ -54,7 +54,7 @@ export type Found =
   | { state: 'in_run' | 'goes_without'; at: string; url: string; members: Member[] }
   | { state: 'choose'; newest: string; limit: number; waiting: Waiting[] };
 
-/** After this many runs that another change turned red, a change is tested alone. */
+/** After this many red runs a change did not cause, it is tested alone. */
 export const REDS_BEFORE_ALONE = 2;
 
 export const testedAt = (run: FullRun) => run.at ?? run.head;

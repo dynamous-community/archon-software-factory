@@ -773,6 +773,7 @@ bindings:
     inputs:
       item: { input: item }
       answers: { item: answers }
+      woken: { wait: true }
       change: { input: change }
       returned_before: { input: returned_before }
       builder_reply: { input: builder_reply }
