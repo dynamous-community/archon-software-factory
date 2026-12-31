@@ -160,13 +160,19 @@ inputs:
   full_run_command:
     default: ""
     description: >-
-      The command that starts the project's full test run on a proposed change, for
-      example `gh workflow run full.yml --ref "$FULL_RUN_BRANCH"`. When our checks approved
-      a change and an agent judged by the host policy that it needs the run, a script runs
-      this command once, with `FULL_RUN_BRANCH` (the pull request's branch) and
+      The command that starts the project's full test run, for example
+      `gh workflow run full.yml --ref "$FULL_RUN_BRANCH"`. When our checks approved a change
+      and an agent judged by the host policy that it needs the run, a script merges it into
+      the landing branch, together with the other changes that wait for a run, pushes that as
+      a branch of its own and runs this command once, with `FULL_RUN_BRANCH` (that branch) and
       `FULL_RUN_HEAD` (its commit) set. Its last line of output must be the address of the
-      run it started, and the run's checks must appear at that commit. The host round then
-      waits for them. Empty means the factory starts no run.
+      run it started, and the run's checks must appear at that commit. Empty means the
+      factory starts no run.
+  full_run_size:
+    default: "5"
+    description: >-
+      How many finished changes one full test run may test together. A whole number; `1`
+      tests every change alone. One run goes at a time whatever the number is.
   attend_policy:
     section: Policies
     file: true
@@ -729,6 +735,90 @@ bindings:
     run_ended:
       workflow: stage-host
       outcome: regenerate
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned: { result: /returned }
+      next: host
+  # The project's full test run, for a change the host has nothing against. `capacity: 1` is what
+  # keeps two starts from forming two runs. The stage merges every change that waits into one
+  # test branch and starts the run on it, and leaves one of two waits on the checks there.
+  full-run-after-host:
+    workflow: full-run
+    resource: full-run
+    capacity: 1
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: full_run
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # `turn`: a run without this change has finished, so the changes that wait go into the next.
+  full-run-after-full-run:
+    workflow: full-run
+    resource: full-run
+    capacity: 1
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: full-run, wait: turn, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { input: change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # `tested`: the run this change is in has finished, and the host round reads it.
+  stage-host-after-full-run:
+    workflow: stage-host
+    resource: stage-host
+    capacity: 5
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: full-run, wait: tested, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { input: change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # No run could be started for it, also because its pull request is closed or merged by now: the
+  # host round says so on its result, and the land gate asks, or finds it merged.
+  stage-host-after-full-run-not-started:
+    workflow: stage-host
+    resource: stage-host
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: full-run
+      outcome: not_started
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # It conflicts with the landing branch, so it cannot be tested there. No start limit, as for a
+  # host round that finds the same: the landing branch moved, the change did not fail.
+  stage-build-after-full-run-behind:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: full-run
+      outcome: behind
       checkout: ended-run
     inputs:
       item: { input: item }

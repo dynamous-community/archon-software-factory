@@ -166,7 +166,7 @@ const inOrder = !landsAfter.length ? '' : [
   '',
   'An answer `land` accepts this order: the land stage holds the item until each of them has merged, and then lands this change. To land it sooner after that, withdraw the hold (`archon hold list` shows it).',
 ].join('\n');
-const runLine = fullRun ? fullRunLine(fullRun, readHead) : '';
+const runLine = fullRun ? fullRunLine(fullRun, change, readHead) : '';
 const asks = left.map(a => ({ ...a, context: [unapproved, runLine, a.context, inOrder, unread, shadowed].filter(Boolean).join('\n\n') }));
 
 // What the builder reads beside the operator's answer when the answer sends the change

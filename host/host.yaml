@@ -83,9 +83,10 @@ nodes:
           type: object
           additionalProperties: false
           properties:
-            state: { type: string, enum: [none, running, passed, failed, broken], description: 'none: you were given no address of one. failed: a job failed because of this change. broken: it ended and proves nothing about this change, because it was cancelled or failed for a reason the change did not cause.' }
-            said: { type: string, description: 'With failed or broken: one or two sentences for an operator, naming the job and what it showed. Empty otherwise.' }
-          required: [state, said]
+            state: { type: string, enum: [none, running, passed, failed, other, broken], description: 'none: you were given no address of one. failed: a job failed because of this change. other: it failed only because of another change in it. broken: it ended and proves nothing, because it was cancelled or failed for a reason no change in it caused.' }
+            said: { type: string, description: 'With failed, other or broken: one or two sentences for an operator, naming the job and what it showed. Empty otherwise.' }
+            caused_by: { type: array, items: { type: string }, description: 'With other: each change that caused it, as its `change` in `members`. Empty when you cannot tell which, and in every other state.' }
+          required: [state, said, caused_by]
         notes: { type: string, description: 'Anything worth saying that has no field here.' }
         for_next: { type: string, description: 'Anything the builder who fixes this, or the maintainer who lands it, needs from you that has no field here. Write it to them.' }
       required: [outcome, summary, head, findings, declined, waited, full_run, notes, for_next]

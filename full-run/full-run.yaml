@@ -1,0 +1,79 @@
+name: full-run
+description: |
+  Puts a finished change in the project's full test run. One run goes at a time and tests every
+  change that waits for one, merged into the landing branch together. While a run goes, the
+  changes that become ready gather for the next. Reads and starts; it judges nothing and changes
+  no change.
+
+# One start at a time, however it is started: two at once would each form a run.
+resource: { name: full-run, capacity: 1 }
+
+inputs:
+  item:
+    description: The work item as text. Passed on to the host round.
+  answers:
+    default: "None."
+    description: Decisions an operator already made on this item. Passed on to the host round.
+  change:
+    description: Where the change is proposed.
+  returned_before:
+    default: ""
+    description: What the host round returned the last time. Passed on to the host round.
+  builder_reply:
+    default: ""
+    description: What the builder says it did about that. Passed on to the host round.
+  rounds:
+    history_of: stage-host
+    description: Every host round on the item, oldest first. The last one said why the change needs a run; the others say which runs were read.
+
+# `waiting` leaves one wait on the checks at the commit a run tests. `tested`: the change is in that
+# run, and `stage-host-after-full-run` starts the host round when it has finished. `turn`: the run
+# goes without the change, and `full-run-after-full-run` starts this stage again.
+returns:
+  node: gather
+  outcome: outcome
+  waits: waits
+  summary: summary
+
+display:
+  label: Full test run
+  short: Shared test run
+  blurb: "Puts the change in the project's full test run, together with the other finished changes that wait for one. One run goes at a time."
+  outcomes:
+    waiting: { label: waiting on the full run, story: "It is in the project's full test run, or waits for the next one" }
+    behind: { label: behind its branch, story: "It conflicts with the branch it lands on, so it could not be tested there: it went back to be brought up to date, which costs no round" }
+    not_started: { label: run not started, story: "The full test run could not be started for it" }
+  phases:
+    - label: Full test run
+      cards:
+        - { title: Join or start a run, text: "Merges the finished changes that wait into the landing branch and starts the full test run on that. While a run goes, waits for it to end", icon: list-checks, kind: script, covers: [onto, gather] }
+  results: { change: /change }
+
+nodes:
+  # The branch the change lands on.
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
+
+  - id: gather
+    display: { label: Joins or starts a full run }
+    depends_on: [onto]
+    runtime: bun
+    mutates_checkout: false
+    script: gather
+    with:
+      command: $INPUTS.full_run_command
+      size: $INPUTS.full_run_size
+      change: $INPUTS.change
+      onto: $onto.output
+      rounds: $INPUTS.rounds
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [waiting, behind, not_started] }
+        change: { type: string }
+        summary: { type: string }
+        returned: { type: string, description: 'With behind: what the builder must bring up to date. Empty otherwise.' }
+        full_run: { type: object, description: 'The full test run this change is in or waits behind: its state, its address, the commit it tests, and the changes in it.' }
+      required: [outcome, change, summary, returned, full_run]

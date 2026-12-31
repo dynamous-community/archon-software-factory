@@ -75,6 +75,7 @@ display:
     - label: After the merge
       cards:
         - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [policy, runs, landed, verdict] }
+        - { title: Clean up, text: "Deletes the branches of full test runs that ended and that no change waits on", icon: trash-2, kind: script, covers: [sweep] }
 
 nodes:
   # The project's land policy as the branch the change landed on has it now, the branch the
@@ -177,3 +178,13 @@ nodes:
         repair_said: { type: string, description: 'Which repair the red branch has, or why none could be opened. Empty when the branch needed none.' }
         land_on: { type: string, description: 'The branch the fix lands on: the one recorded on this item. Empty means the base branch.' }
       required: [outcome, why, work_order, fix, repair, repair_said, land_on]
+
+  # The last landing of a full test run leaves its test branch with nobody waiting on it.
+  - id: sweep
+    display: { label: Deletes test branches nothing needs }
+    depends_on: [verdict]
+    runtime: bun
+    mutates_checkout: false
+    script: sweep
+    with:
+      change: $INPUTS.change

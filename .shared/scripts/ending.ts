@@ -24,14 +24,15 @@
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
 // `full_run`, host stage only, what full-run-known.ts found; its `run` is the project's full test
-// run this round read, and the agent's reading completes that record. `begun` is what
-// full-run-start.ts did once the host had nothing against the change, empty when it was not
-// reached. A run it started makes a `ready` round end `waiting`: the next round reads the run. The
-// land gate and later host rounds read the record. A run at an earlier head of the same change
-// is waited for at that commit.
+// run this round read, and the agent's reading completes that record. `needed` is the agent's
+// word on whether the change needs one, empty when it was not asked. A `ready` round of a change
+// that needs a run and has none that stands ends `full_run`, which starts the full-run stage. So does
+// one whose run failed because of another change in it; a run that tested this change alone cannot,
+// so that reads as `broken` and the land gate asks. The land gate, the full-run stage and later
+// host rounds read the record. A run is waited for at the commit it tests.
 import { execFileSync } from 'node:child_process';
 import { emit, input, recordChange } from 'archon:script';
-import { type FullRun } from '../full-run.ts';
+import { type FullRun, testedAt } from '../full-run.ts';
 import { checksWait } from '../checks-wait.ts';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -71,26 +72,25 @@ const unproven = said !== 'already_holds' ? ''
   : evidence.length ? '' : 'The builder says nothing needs to change, but gave no evidence for it.';
 
 // A build names the stage that reads the change next, which the build agent does not know.
-const known: FullRun | null = stage === 'stage-host' ? parse('full_run')?.run ?? null : null;
-const begun: FullRun | null = stage === 'stage-host' && !known && parse('begun')?.state ? parse('begun') : null;
-const startedNow = begun?.state === 'running';
+const fullRun = stage === 'stage-host' ? fullRunNow() : null;
+const goesToRun = said === 'ready' && (fullRun?.state === 'needed' || fullRun?.state === 'other');
 const outcome = already?.merged ? 'merged' : unproven ? 'ask' : narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
-  : startedNow && said === 'ready' ? 'waiting' : said;
-const readRun = last.full_run;
-const fullRun = known?.url && readRun && readRun.state !== 'none' ? { ...known, state: readRun.state, said: String(readRun.said ?? '') } : known ?? begun;
+  : goesToRun ? 'full_run' : said;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head, or at
-// the commit of a full run that still goes at an earlier head of the same change.
+// the commit of a full run that still goes.
 const waited = stage === 'stage-host' && outcome === 'waiting' ? waitForHost() : { waits: [], why: '' };
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'replan', 'ready', 'merged', 'already_holds'].includes(outcome) || waits.length > 0;
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'full_run', 'replan', 'ready', 'merged', 'already_holds'].includes(outcome) || waits.length > 0;
 // A narrowed round names the judgment it acted on, so whoever reads the item sees why no
 // one was asked.
 const summary = narrowed
   ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
-  : [startedNow ? `The host has nothing against the change, so its full test run was started: ${begun?.url}.` : '',
+  : [!goesToRun ? '' : fullRun?.state === 'other'
+      ? `The full test run ${fullRun.url} failed because of another change in it (${(fullRun.caused_by ?? []).join(', ') || 'not named'}), so this change goes into the next one.`
+      : 'The host has nothing against the change, so it goes to the full test run.',
     String((already?.merged && already.why) || last.summary || last.stop || '')].filter(Boolean).join(' ');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
@@ -200,11 +200,29 @@ emit({
 
 function waitForHost() {
   if (fullRun?.state !== 'running') return checksWait(change, 'head');
-  const at = fullRun.head;
+  const at = testedAt(fullRun);
   if (at === execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) return checksWait(change, 'head');
   // Its checks had settled when this round started, so a second wait there would only repeat it.
   const before = earlier.at(-1)?.result;
   if (before?.outcome === 'waiting' && (before.waits ?? []).some(wait => wait.about === at))
     return { waits: [], why: `The checks at ${at} had settled, and the host round still read the full run there as running.` };
   return checksWait(change, { revision: at });
+}
+
+/** The record of the full run as this round leaves it, null when the project starts none. */
+function fullRunNow(): FullRun | null {
+  const known = parse('full_run');
+  if (known?.state === 'run') {
+    const run: FullRun = known.run;
+    const read = last.full_run;
+    if (run.state === 'not_started' || !read || read.state === 'none') return run;
+    const state = read.state === 'other' && (run.members ?? []).length < 2 ? 'broken' : read.state;
+    return { ...run, state, said: String(read.said ?? ''), ...(state === 'other' ? { reds: (run.reds ?? 0) + 1, caused_by: read.caused_by ?? [] } : {}) };
+  }
+  const judged = known?.state === 'judged' ? known : parse('needed');
+  if (said !== 'ready' || !known || !judged) return null;
+  return {
+    state: judged.needed ? 'needed' : 'not_needed', why: String(judged.why ?? ''), content: known.content, head: known.head, url: '', said: '',
+    ...(judged.needed ? { onto: known.onto, reds: known.reds ?? 0, since: known.since ?? new Date().toISOString() } : {}),
+  };
 }
