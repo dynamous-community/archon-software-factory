@@ -65,8 +65,8 @@ that chose different options start nothing: choose one option and answer each qu
 your words. `archon workflow answer` prints what it started, or that nothing started.
 Without an answer an item gets three check rounds and three host reads since it was last
 planned; the third that would return the change asks instead (`archon workflow runs --item
-<key>` shows the limits), unless, in the check stage, one narrowed round of named small fixes
-settles it: the stage takes that round itself once (it ends `narrowed`) and asks after that. After that, another
+<key>` shows the limits), unless one narrowed round of named small fixes settles it: the stage
+takes that round itself once (it ends `narrowed`) and asks after that. After that, another
 round is right while the main thing works and what is left is an ordinary small fix. When the main
 thing still does not work, or something wrong underneath keeps producing findings, prefer
 `replan`, a split, or the person's ruling.

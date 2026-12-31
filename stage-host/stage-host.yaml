@@ -84,6 +84,7 @@ display:
     ask: { label: asked you, story: The host round asked you }
     ready: { label: ready, story: CI and the reviews passed }
     return: { label: returned, story: CI or a review sent it back }
+    narrowed: { label: one narrowed round, story: "The rounds were used up, and the host round sent it back once more for fixes it named, instead of asking you" }
     behind: { label: behind its branch, story: "It conflicts with the branch it targets, so CI cannot run: it went back to be brought up to date, which costs no round" }
     regenerate: { label: regenerate, story: "CI was red only on generated files that were stale: it went back to run their generator, which costs no round" }
     full_run: { label: to the full run, story: "CI and the reviews passed: it went to the project's full test run" }
@@ -102,7 +103,7 @@ display:
       cards:
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
         - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [sizes] }
-        - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
+        - { title: Rounds ran out, text: "When the allowed rounds are used up, takes one narrowed round when it settles what is left, or asks you", icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to the land gate, back to the builder or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
   marks:
@@ -237,7 +238,9 @@ nodes:
   # The rounds this item is allowed are used up and the change is still returned. One more
   # round is not automatic: an agent reads what is left and recommends what to do, with
   # the prompt it shares with the check stage, .shared/commands/exhausted.md. The options are
-  # the stage's: the recommendation names one.
+  # the stage's: the recommendation names one. When it judges that one narrowed round settles
+  # what is left, the end node takes that round instead of asking, once since the item was
+  # last planned.
   - id: exhausted
     display: { label: Rounds ran out }
     depends_on: [limit, sizes]
@@ -283,14 +286,14 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [ready, return, behind, regenerate, full_run, waiting, ask] }
+        outcome: { type: string, enum: [ready, return, narrowed, behind, regenerate, full_run, waiting, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
         noticed: { type: array, description: 'What the last check noticed that this change did not cause. The discoveries stage starts from it.' }
         round: { type: integer, description: 'Which run of this stage on the item this is, counted since the item was last planned.' }
         full_run: { type: object, description: 'The project''s full test run of this change: its state, its address, the commit it tests, the changes in it, and why this change needs it or needs none. Absent when the project starts none.' }
-        last_round: { type: object, description: 'Shadow: what the exhausted judgment says one narrowed round would have done. Only when the rounds are used up.' }
+        last_round: { type: object, description: 'What the exhausted judgment says one narrowed round would do. Only when the rounds are used up; with `narrowed` the stage took that round.' }
         returned: { type: string, description: 'What goes back to the builder: what the host said, and the ask when the run ends with one.' }
       required: [outcome, change, summary, for_next, noticed, round, returned]
 

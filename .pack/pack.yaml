@@ -706,6 +706,23 @@ bindings:
       change: { result: /change }
       returned: { result: /returned }
       next: host
+  # The host rounds are used up and the host stage took one narrowed round itself, as the
+  # check stage does (`stage-build-after-check-narrowed`).
+  stage-build-after-host-narrowed:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: narrowed
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned: { result: /returned }
+      next: host
   # A host round that found the change conflicting with its target, so CI cannot run, sends
   # it to its builder to be brought up to date and back to the host round. No start limit:
   # the landing branch moved, the change did not fail, so this costs no round.

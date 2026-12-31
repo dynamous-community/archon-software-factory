@@ -14,10 +14,9 @@
 // check and host stages, the stage's earlier runs on the item since it was last planned; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
 // with its `last_round` judgment, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
-// In the check stage, when the rounds are used up on a return and `last_round` says one
-// narrowed round settles what is left, the stage ends `narrowed` and takes that round itself
-// instead of asking, once since the item was last planned. The host stage records
-// `last_round` only and asks: too few host cases were recorded to act on it there.
+// When the rounds are used up on a return and `last_round` says one narrowed round settles
+// what is left, the stage ends `narrowed` and takes that round itself instead of asking, once
+// for each of the two stages since the item was last planned.
 // `already`, build stage only, the read of whether the change was merged before the builder ran,
 // which ends the stage `merged` with no build. A build that ends `already_holds` must name its
 // evidence and have no change proposed; without either it ends in an ask.
@@ -61,7 +60,7 @@ const lastRound = judged?.last_round ?? null;
 // left and names the fix. Once since the item was last planned: an earlier round of this
 // stage that carries `last_round` had its rounds used up already, and asked or narrowed then.
 const earlier: { result?: { last_round?: unknown; outcome?: string; waits?: { about?: unknown }[] } | null }[] = parse('earlier_rounds') ?? [];
-const narrowed = stage === 'stage-check' && usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
+const narrowed = usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
   && String(lastRound.narrowed_to ?? '').trim() !== ''
   && !earlier.some(run => run.result?.last_round);
 
@@ -88,7 +87,7 @@ const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return
 // A narrowed round names the judgment it acted on, so whoever reads the item sees why no
 // one was asked.
 const summary = narrowed
-  ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
+  ? `The rounds are used up; the change went back once more for the fixes named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
   : [!goesToRun ? '' : fullRun?.state === 'other'
       ? `The full test run ${fullRun.url} failed because of another change in it (${(fullRun.caused_by ?? []).join(', ') || 'not named'}), so this change goes into the next one.`
       : fullRun?.state === 'broken' ? `The full test run ${fullRun.url} proved nothing, and no change in it caused that, so it is repeated once. ${fullRun.said}`
