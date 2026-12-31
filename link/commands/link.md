@@ -62,16 +62,6 @@ A dependency is blocking when this item cannot be built or judged before the oth
 
 When an operator's decision is among those above, carry it out: after `start-anyway`, end the `depends_on` links to what it waited on and place it; after `wait`, keep waiting; after `drop`, end `dropped`.
 
-## Members that would change the same files
-
-Members of one work order are built side by side, and two that change the same files conflict: the one that lands second has to be brought up to date, once for each sibling that lands before it. Built one after the other, the second is built on top of the first and does not conflict.
-
-For each other member of the work order, judge whether its change and this item's would change the same files. Read the member: `archon workflow runs --item <key> --json` lists its runs, and its order's result holds its text; its plan, when it has one, says what it changes. Read the code this item would change. Name a member only when both would change the same file, not when they are merely in the same area.
-
-Of two such members, the one whose key sorts first as plain text is built first, so two members never wait on each other. Name in `would_follow` each such member whose key sorts before this item's key, with the files and why. A member whose key sorts after this one's is not named here; it names this one.
-
-This is a shadow. It is recorded to be compared with the conflicts that then happen, and nothing acts on it: do not record a link for it, do not wait on it, and do not let it change your outcome.
-
 ## End in one outcome
 
 - **place**: it can be built now. Plan starts. It leaves no ask: an item with a decision still open is `waiting` or `fold`, and goes on when the answer is in.
