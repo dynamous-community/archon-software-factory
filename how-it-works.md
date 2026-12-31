@@ -3,11 +3,11 @@ groups:
   - name: Intake
     blurb: Order, triage, split and link, and draining the backlog
     kind: intake
-    stages: [drain, order, triage, split, link, complexity, cut-review]
+    stages: [drain, order, triage, split, link, complexity]
   - name: Plan and build
     blurb: Plan, then build
     kind: build
-    stages: [plan, stage-build]
+    stages: [plan, plan-review, stage-build]
   - name: Checks
     blurb: Checks, CI and PR reviews, catching up, and reviewing others' PRs
     kind: check

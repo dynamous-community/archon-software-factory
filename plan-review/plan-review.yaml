@@ -1,0 +1,100 @@
+name: plan-review
+description: |
+  Shadow, since 2026-12-31. When a plan is ready, a second agent reads it with the code in
+  front of it and says what the reviewers will send back once the change is built, and what
+  the plan would have to say for that not to happen. It starts nothing and changes nothing.
+  Its result is recorded, to compare with the findings the checks then return.
+
+model: ['@judge', large]
+
+inputs:
+  item:
+    description: The work item as text.
+  answers:
+    default: "None."
+    description: Decisions an operator already made on this item.
+  plan:
+    result_of: plan
+    description: The plan the builder is given.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
+# `observes: true`: its runs act on an item without being steps of it, so they never
+# stop, end or move the item, and one that fails fails only itself.
+observes: true
+returns: { node: end, outcome: outcome, summary: why }
+
+display:
+  label: Plan review
+  short: "What will come back?"
+  blurb: "Reads a plan before it is built and says what the reviewers will send back. A measurement only: it starts nothing."
+  outcomes:
+    none: { label: nothing recorded, story: Plan review recorded nothing }
+    recorded: { label: plan review recorded, story: Plan review recorded what it expects the reviewers to send back }
+  phases:
+    - label: Review
+      cards:
+        - { title: Review the plan, text: "Names what the change will be sent back for, and what the plan would have to say", icon: search-check, kind: agent, covers: [review] }
+    - label: Record
+      cards:
+        - { title: Record, text: "Records the judgment; nothing acts on it", icon: database, kind: script, covers: [end] }
+
+nodes:
+  - id: review
+    when: "$INPUTS.shadows == 'on'"
+    display: { label: Reviews the plan }
+    command: review-plan
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        returns:
+          type: array
+          description: 'What you expect the reviewers to send back, the costliest first. Faults with one cause are one entry. Empty when the plan will go through.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              what: { type: string, description: 'What they will return, in one or two sentences.' }
+              where: { type: string, description: 'File and symbol.' }
+              plan_should_say: { type: string, description: 'What the plan would have to say for it not to happen, in one sentence.' }
+              sure: { type: string, enum: [high, medium, low] }
+            required: [what, where, plan_should_say, sure]
+        rounds: { type: string, enum: [one, two, several], description: 'How many check rounds you expect in all. one: approved at once.' }
+        why: { type: string, description: 'One or two sentences.' }
+      required: [returns, rounds, why]
+
+  # The judgment as records for `archon metrics`: one per plan.
+  - id: end
+    display: { label: Records the judgment }
+    depends_on: [review]
+    # Runs when shadows are off and the review was skipped, so the run ends `none` rather
+    # than failed with no successful node. A review that failed while on still fails here.
+    trigger_rule: all_done
+    runtime: bun
+    mutates_checkout: false
+    with:
+      review: { from: $review.output, if_skipped: "" }
+      shadows: $INPUTS.shadows
+    script: |
+      import { emit, input, item } from 'archon:script';
+      const said = JSON.parse(input('review') || 'null');
+      if (input('shadows') === 'on' && !said) throw new Error('the plan review returned nothing');
+      emit({
+        outcome: said ? 'recorded' : 'none',
+        ...(said ?? { why: '' }),
+        metrics: said ? [
+          { name: 'sf.plan_expected_returns', unit: 'findings', subject: item()?.item.key ?? null, kind: 'count', value: said.returns.length },
+        ] : [],
+        metric_dimensions: said ? [{ rounds: said.rounds }] : [],
+      });
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [recorded, none] }
+        returns: { type: array }
+        rounds: { type: string }
+        why: { type: string }
+      required: [outcome, why]
