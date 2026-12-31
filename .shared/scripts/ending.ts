@@ -23,10 +23,12 @@
 // evidence and have no change proposed; without either it ends in an ask.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
-// `full_run`, host stage only, the project's full test run as the stage's scripts found or started
-// it, `{}` when the project starts none. The agent's reading of it completes the record, which
-// the land gate and later host rounds read. A run at an earlier head of the same change is
-// waited for at that commit.
+// `full_run`, host stage only, what full-run-known.ts found; its `run` is the project's full test
+// run this round read, and the agent's reading completes that record. `begun` is what
+// full-run-start.ts did once the host had nothing against the change, empty when it was not
+// reached. A run it started makes a `ready` round end `waiting`: the next round reads the run. The
+// land gate and later host rounds read the record. A run at an earlier head of the same change
+// is waited for at that commit.
 import { execFileSync } from 'node:child_process';
 import { emit, input, recordChange } from 'archon:script';
 import { type FullRun } from '../full-run.ts';
@@ -69,12 +71,14 @@ const unproven = said !== 'already_holds' ? ''
   : evidence.length ? '' : 'The builder says nothing needs to change, but gave no evidence for it.';
 
 // A build names the stage that reads the change next, which the build agent does not know.
+const known: FullRun | null = stage === 'stage-host' ? parse('full_run')?.run ?? null : null;
+const begun: FullRun | null = stage === 'stage-host' && !known && parse('begun')?.state ? parse('begun') : null;
+const startedNow = begun?.state === 'running';
 const outcome = already?.merged ? 'merged' : unproven ? 'ask' : narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
-  : said;
-const started: FullRun | null = stage === 'stage-host' && parse('full_run')?.state ? parse('full_run') : null;
+  : startedNow && said === 'ready' ? 'waiting' : said;
 const readRun = last.full_run;
-const fullRun = started?.url && readRun && readRun.state !== 'none' ? { ...started, state: readRun.state, said: String(readRun.said ?? '') } : started;
+const fullRun = known?.url && readRun && readRun.state !== 'none' ? { ...known, state: readRun.state, said: String(readRun.said ?? '') } : known ?? begun;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head, or at
 // the commit of a full run that still goes at an earlier head of the same change.
 const waited = stage === 'stage-host' && outcome === 'waiting' ? waitForHost() : { waits: [], why: '' };
@@ -86,7 +90,8 @@ const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return
 // one was asked.
 const summary = narrowed
   ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
-  : String((already?.merged && already.why) || last.summary || last.stop || '');
+  : [startedNow ? `The host has nothing against the change, so its full test run was started: ${begun?.url}.` : '',
+    String((already?.merged && already.why) || last.summary || last.stop || '')].filter(Boolean).join(' ');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
 // An ask this script writes, in the form the stage's agent writes one (`asks: true`). One with
