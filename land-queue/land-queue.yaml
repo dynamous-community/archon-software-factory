@@ -2,8 +2,7 @@ name: land-queue
 description: |
   Shadow. An agent looks at every change on its way to the landing branch and decides which of
   the cleared ones land together now, in which order, which wait, and which go back to their
-  builder. A script stacks its choice on the landing branch, to see that it merges. Nothing is
-  pushed, tested or merged.
+  builder. Nothing is pushed, tested or merged.
 
 model: ['@land-gate', large]
 
@@ -13,14 +12,12 @@ inputs:
     description: How many changes one round may land. A whole number.
 
 observes: true
-returns: { node: end, outcome: outcome, summary: why }
+returns: { node: decide, summary: why }
 
 display:
   label: Merge queue
   short: "What lands next?"
   blurb: "Looks at every finished change at once and decides what lands together, in which order, and what waits. A rehearsal: it merges nothing."
-  outcomes:
-    decided: { label: round decided, story: The merge queue said what it would land }
   phases:
     - label: Look
       cards:
@@ -28,7 +25,6 @@ display:
     - label: Decide
       cards:
         - { title: Merge queue, text: "Decides what lands now, in which order, what waits and what goes back", icon: list-ordered, kind: agent, covers: [decide] }
-        - { title: Stack, text: "Checks the decision and stacks the changes on the landing branch, without pushing", icon: layers, kind: script, covers: [end] }
 
 nodes:
   - id: onto
@@ -88,22 +84,3 @@ nodes:
         doubts: { type: string, description: 'What could make this round red, and which change you would take out first.' }
         why: { type: string, description: 'The thinking behind the round, in a few sentences an operator can follow.' }
       required: [land, wait, send_back, coming, doubts, why]
-
-  - id: end
-    display: { label: Stacks the round }
-    depends_on: [facts, decide]
-    runtime: bun
-    mutates_checkout: false
-    script: stack
-    with:
-      facts: $facts.output
-      decided: $decide.output
-      size: $INPUTS.size
-    output_format:
-      type: object
-      properties:
-        outcome: { type: string, enum: [decided] }
-        why: { type: string }
-        stacked: { type: array }
-        conflicts: { type: array }
-      required: [outcome, why, stacked, conflicts]

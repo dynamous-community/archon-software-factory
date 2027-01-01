@@ -21,7 +21,7 @@ $facts.output
 
 `cleared` changes may land: the project's rules or an operator said so. Only those can land in this round, at most $INPUTS.size together. They are merged in your order into the branch as it is now, tested once together, and land in that order. The others are there so that you can see what comes.
 
-Find out the rest yourself. `archon forge` reads the host (`archon forge --help`), `archon workflow runs --item <key>` and `archon workflow result <run>` say what was built, found and decided on an item, and git has every change at the `head` given. The project's own documents say what matters to it. Spend your time on the changes that could land now and on what they collide with.
+Find out the rest yourself. `archon forge` reads the host (`archon forge --help`), `archon workflow runs --item <key>` and `archon workflow result <run>` say what was built, found and decided on an item, and git has every change at the `head` given. The project's own documents say what matters to it. Spend your time on the changes that could land now and on what they collide with. `git merge-tree --write-tree` shows whether the round you chose merges in your order, without touching a checkout.
 
 The machine is busy building these changes, so build and test nothing. Change nothing and tell nobody: what you return is what happens.
 

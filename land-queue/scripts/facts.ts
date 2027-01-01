@@ -1,5 +1,6 @@
 // Every change on its way to the landing branch, as facts, for the agent that runs the merge
-// queue. It judges nothing and changes nothing but fetched commits.
+// queue. It judges nothing and changes nothing but fetched commits. A script, because an agent
+// that compared every pair of open changes by itself cost a processor core all day (2027-01-01).
 //
 // A change is an item in flight with an open pull request against the landing branch. `cleared`:
 // its item waits for the land stage to start, which only a land gate's `land`, an operator's
