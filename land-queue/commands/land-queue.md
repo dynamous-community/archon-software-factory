@@ -15,7 +15,7 @@ These pull against each other, and no formula settles it. Say what decided it.
 
 ## What you have
 
-Every change on its way to this branch, read just now:
+Everything the project has ordered, read just now. `changes` have an open pull request. `ordered` have none yet: they are being built for the first time, planned or held, and a `plan` says what one will change. They will be built on the branch you leave behind, so see what a landing takes from them or gives them, and what of the work in `changes` they wait for or will touch:
 
 $facts.output
 

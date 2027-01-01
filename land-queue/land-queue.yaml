@@ -21,7 +21,7 @@ display:
   phases:
     - label: Look
       cards:
-        - { title: Changes on their way, text: "Reads every open change, its size, where it stands and what it collides with", icon: list, kind: script, covers: [onto, facts] }
+        - { title: Changes on their way, text: "Reads every open change, its size, where it stands and what it collides with, and everything else that is ordered", icon: list, kind: script, covers: [onto, facts] }
     - label: Decide
       cards:
         - { title: Merge queue, text: "Decides what lands now, in which order, what waits and what goes back", icon: list-ordered, kind: agent, covers: [decide] }
@@ -47,7 +47,8 @@ nodes:
         tip: { type: string }
         unread: { type: array }
         changes: { type: array }
-      required: [onto, tip, unread, changes]
+        ordered: { type: array }
+      required: [onto, tip, unread, changes, ordered]
 
   - id: decide
     display: { label: Decides the round }
