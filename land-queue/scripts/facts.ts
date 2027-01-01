@@ -4,7 +4,8 @@
 //
 // A change is an item in flight with an open pull request against the landing branch. `cleared`:
 // its item waits for the land stage to start, which only a land gate's `land`, an operator's
-// answer or a catch-up of such a change leads to, and no hold keeps it. `approved` is the commit
+// answer or a catch-up of such a change leads to, and no hold keeps it. `ready`: its checks are
+// through and it is at the land gate or past it, cleared or not. `approved` is the commit
 // that was cleared, when the run before says it. `collides_with` are the changes git cannot merge
 // with it; only pairs that touch a common file are tried, since others cannot conflict.
 //
@@ -48,6 +49,7 @@ const read = open.map(({ entry, url, head, title, draft }) => {
   return {
     item: entry.item.key, change: url, title, head,
     cleared: cleared(entry),
+    ready: ready(entry),
     ...(cleared(entry) ? { approved: approvedAt(entry) } : {}),
     draft,
     ...stands(entry),
@@ -58,6 +60,11 @@ const read = open.map(({ entry, url, head, title, draft }) => {
     onTip: 'conflicts' in onTip ? '' : onTip.commit,
   };
 });
+
+/** The stages a change reaches only with its checks through. One that comes back is at another stage by then. */
+function ready(entry: InFlight): boolean {
+  return cleared(entry) || ['landgate', 'land', 'catchup'].includes(entry.run?.pack?.workflow ?? '');
+}
 
 /** Where the item stands: its last run, and what it waits on. */
 function stands(entry: InFlight) {
@@ -105,6 +112,6 @@ emit({
   changes: read.map(({ onTip: _, files, ...one }) => ({
     ...one, collides_with: collides[one.item],
     // All of them for what can land now; the others are one `git diff` away.
-    ...(one.cleared ? { files } : {}),
-  })).sort((a, b) => Number(b.cleared) - Number(a.cleared)),
+    ...(one.ready ? { files } : {}),
+  })).sort((a, b) => Number(b.cleared) - Number(a.cleared) || Number(b.ready) - Number(a.ready)),
 });

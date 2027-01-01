@@ -19,7 +19,7 @@ Everything the project has ordered, read just now. `changes` have an open pull r
 
 $facts.output
 
-`cleared` changes may land: the project's rules or an operator said so. Only those can land in this round, at most $INPUTS.size together. They are merged in your order into the branch as it is now, tested once together, and land in that order. The others are there so that you can see what comes. One with a hold in `waits_on` stays out: someone decided that.
+`ready` changes have their checks behind them. Those are the ones you order. A `cleared` one may land: the project's rules or an operator said so. One that is ready and not cleared takes its place in your order as soon as it is, and until then nobody waits for it. At most $INPUTS.size land together: they are merged in your order into the branch as it is now, tested once together, and land in that order. The others are there so that you can see what comes. One with a hold in `waits_on` stays out: someone decided that, unless what the hold waited for is over; then say so.
 
 Where `head` is not `approved`, read what came since before you let it land. An operator who cleared a change may have set a condition: read the answer's words.
 
@@ -29,9 +29,9 @@ The machine is busy building these changes, so build and test nothing. Change no
 
 ## What you return
 
-Every cleared change is in exactly one of these:
+Every ready change is in exactly one of these:
 
-- `land`: it lands in this round. The list is the order.
+- `land`: it lands in this round, or as soon as it is cleared. The list is the order.
 - `wait`: it stays ready and is looked at again next round. Say what for, and only wait for something that is really coming.
 - `send_back`: its builder has to change it before it can land. That costs a round, so it has to be needed, and it should be needed only once: say what to adapt to, including what lands before it comes back.
 
