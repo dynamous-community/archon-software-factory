@@ -43,7 +43,6 @@
     "report": "report/report.yaml",
     "complexity": "complexity/complexity.yaml",
     "plan-review": "plan-review/plan-review.yaml",
-    "land-order": "land-order/land-order.yaml",
     "eval-round": "eval-round/eval-round.yaml",
     "eval-review": "eval-review/eval-review.yaml",
     "eval-review-case": "eval-review-case/eval-review-case.yaml"
