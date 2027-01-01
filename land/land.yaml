@@ -216,6 +216,7 @@ nodes:
       onto: $onto.output
       command: $command.output
       validate_command: $INPUTS.validate_command
+      approved: ""   # this checkout's commit
     output_format:
       type: object
       properties:

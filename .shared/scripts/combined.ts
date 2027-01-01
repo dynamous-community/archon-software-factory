@@ -1,4 +1,4 @@
-// Land, before its agent: does the tree the landing branch would have after this change
+// Before a landing (land, land-outside): does the tree the landing branch would have after this change
 // pass the project's combined-tree check? It builds that tree in a throwaway worktree, from
 // the landing branch as it is now and the change at the exact head it reads, commits the
 // merge there (a check may read history, such as trailers on the change's commits), runs the
@@ -10,7 +10,7 @@
 //
 // Inputs: `change`, where the change is proposed (empty with no host); `onto`, the landing
 // branch; `command`, what the `command` node read from the policy, as `{ command, why }`;
-// `validate_command`, the command the maintainers declared.
+// `validate_command`, the command the maintainers declared; `approved`, see below.
 // On a host the landing branch and the head are fetched from `origin`; with no host they
 // are the local branch and this run's checkout's HEAD. The command runs in the tree's root
 // with `LAND_BASE` (the landing branch's commit) and `LAND_HEAD` (the change's head) set.
@@ -19,10 +19,10 @@
 // When the host reports none there, nothing would check the change: the declared command
 // runs instead.
 //
-// On a host this checkout's HEAD is the commit that was approved, or that catch-up took in and
-// found to carry the same change. When the change's head there is another commit, the approval
-// does not cover it: the result is `pushed`, nothing is checked and nothing merges, and
-// catch-up reads what is there.
+// The commit that was approved is `approved` when the stage names it, as for a pull request from
+// outside. Else it is this checkout's HEAD: what was approved, or what catch-up took in and
+// found to carry the same change. When the change's head on the host is another commit, the
+// approval does not cover it: the result is `pushed`, nothing is checked and nothing merges.
 //
 // Result: `pushed`, `passed`, `failed` with the command's last lines, `conflict` with the conflicting
 // files, `skipped` when no command runs and the host's checks at the head are read, or
@@ -75,7 +75,7 @@ if (change) {
 
 // With no host, the `command` node already fell back to the declared command.
 const command = named || (change && hostChecks === 0 ? declared : '');
-const approved = git(root, 'rev-parse', 'HEAD');
+const approved = input('approved').trim() || git(root, 'rev-parse', 'HEAD');
 const facts = { onto, base, head, approved, command };
 emit(head !== approved ? { result: 'pushed', ...facts, commit: '', lines: '', conflicts: [], removed: true }
   : command ? check() : { result: hostChecks > 0 ? 'skipped' : 'unchecked', ...facts, commit: '', lines: '', conflicts: [], removed: true });

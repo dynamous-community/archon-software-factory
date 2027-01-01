@@ -1,0 +1,208 @@
+name: land-outside
+description: |
+  What happens to a pull request from outside after `inspect` reviewed it. When the review
+  would approve it, or left a question, this leaves one ask on the item: what was reviewed,
+  what the review said and where the project's checks stand. Answered `land`, it starts again
+  and merges the change at the reviewed commit, when the change is still there, its checks are
+  green, its landing branch is not red, and the tree the branch would have passes the command
+  the land policy names. When one of these does not hold it merges nothing, says which and what
+  to do, and asks again. It never pushes to the contributor's branch, and it merges only on an
+  operator's answer, whatever `land_gate` says. A review that returned the change is the
+  contributor's turn: it leaves no ask and closes the one an earlier review left.
+
+model: ['@lander', medium]
+
+inputs:
+  review:
+    description: What `inspect` ended with, as its result. Its `head` is the reviewed commit.
+  change:
+    description: Where the change is proposed.
+  answered:
+    default: ""
+    description: The option an operator chose on this stage's ask. Empty after a review.
+
+# One stage asks and lands, because the engine replaces an open ask only when the same
+# workflow completes again on the item: so a newer review replaces the question of an earlier
+# one and of a landing that did not go through, and a change has one question at a time.
+# `inspect` cannot leave the ask itself: a workflow that leaves asks starts only on an item,
+# and a review by hand needs none.
+# `observes: true`, as `inspect`: someone else's change is no work of the factory, so an
+# answer that starts nothing does not leave its item stopped.
+observes: true
+returns:
+  node: end
+  outcome: outcome
+  asks: asks
+  summary: summary
+  other: false
+  options:
+    - id: land
+      label: merge it
+      does: The factory merges the change at the reviewed commit, when its checks are green and it passes together with the landing branch as it is now. Otherwise it merges nothing and asks again. Words beside this answer are not read as a condition.
+      cost: The change is on the branch everyone builds on.
+    - id: mine
+      label: yours to deal with
+      does: Nothing starts. You merge, close or discuss the pull request yourself.
+      cost: Nothing reminds you of it again, unless it is reviewed again.
+
+display:
+  label: Land a PR from outside
+  short: Lands others' PRs
+  blurb: "Asks you about a pull request from outside that our review did not return, and merges it when you say so."
+  outcomes:
+    ask: { label: asked you, story: The factory asked you about a reviewed pull request from outside }
+    not_landed: { label: not merged, story: "You said to merge it, something stood in the way, and the factory asked you again" }
+    landed: { label: merged, story: You said to merge it and the factory did }
+    closed: { label: already merged or closed, story: The pull request was already merged or closed }
+    returned: { label: the contributor's turn, story: "The review asked for changes, so there is nothing for you to decide" }
+  phases:
+    - label: Ask
+      cards:
+        - { title: Where it stands, text: "Reads whether the pull request is still open at the reviewed commit, and its checks", icon: git-pull-request, kind: script, covers: [read] }
+    - label: Land
+      cards:
+        - { title: Check command, text: "Reads the land policy: the command for the combined tree, and the checks that must hold on the branch", icon: book-open, kind: agent, covers: [policy, command] }
+        - { title: Red branch, text: Merges nothing while the landing branch is red, icon: circle-alert, kind: script, covers: [hold] }
+        - { title: Combined tree, text: "Merges the change into the landing branch in a throwaway worktree and runs that command", icon: git-compare, kind: script, covers: [combined] }
+        - { title: Merge, text: "Merges the reviewed commit, only onto the base the combined tree was checked on", icon: git-merge, kind: script, covers: [merge] }
+    - label: Answer
+      cards:
+        - { title: The question, text: "Asks you, or asks again with what stood in the way", icon: send, kind: script, covers: [end] }
+  results: { change: /change }
+
+nodes:
+  - id: read
+    display: { label: Reads where the pull request stands }
+    runtime: bun
+    script: read
+    mutates_checkout: false
+    with:
+      review: $INPUTS.review
+      change: $INPUTS.change
+      answered: $INPUTS.answered
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [go, blocked, ask, closed, returned], description: 'go: an operator said land, and nothing read here stands in the way. blocked: they did, and `blocked` does.' }
+        head: { type: string, description: The reviewed commit. }
+        onto: { type: string, description: 'The branch the change targets, which is the one it lands on.' }
+        title: { type: string }
+        by: { type: string }
+        checks: { type: string, description: 'The state of the project''s checks at the reviewed commit, in words.' }
+        blocked: { type: [object, 'null'], description: 'What stands in the way of landing it now: `why`, `todo`, and the `option` that goes with it, or null.' }
+      required: [outcome, head, onto, title, by, checks, blocked]
+
+  # This run's checkout is the project's base branch, never the contributor's, so the policy
+  # and the project's guidance the agent reads are the project's own.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    depends_on: [read]
+    when: "$read.output.outcome == 'go'"
+    runtime: bun
+    script: policy
+    mutates_checkout: false
+    with:
+      path: $INPUTS.land_policy
+      change: $INPUTS.change
+      onto: $read.output.onto
+
+  - id: command
+    display: { label: "Reads the combined-tree command, the branch's checks and how to merge" }
+    depends_on: [policy]
+    command: combined-command
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        command: { type: string, description: 'One shell line, run from the combined tree''s root. Empty when the policy names none on a host.' }
+        why: { type: string, description: 'Where the command comes from: the policy line or the declared command.' }
+        branch_checks: { type: array, items: { type: string }, description: 'The names of the checks the policy says must pass on the landing branch after a change lands, each exactly as the host names it. Empty when it names none.' }
+        method: { type: string, enum: [squash, merge], description: 'How the land policy says to merge a change. Squash unless it says otherwise.' }
+      required: [command, why, branch_checks, method]
+
+  - id: hold
+    display: { label: Reads whether the landing branch is red }
+    depends_on: [read, command]
+    runtime: bun
+    script: hold
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      onto: $read.output.onto
+      checks: $command.output
+      ordered: ""   # from no order
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [go, held] }
+        at: { type: string, description: 'The commit of the branch whose checks decided.' }
+        failing: { type: array, items: { type: string }, description: 'The checks that failed there.' }
+        why: { type: string }
+      required: [outcome, at, failing, why]
+
+  - id: combined
+    display: { label: Checks the combined tree }
+    depends_on: [read, command, hold]
+    when: "$hold.output.outcome == 'go'"
+    runtime: bun
+    script: combined
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      onto: $read.output.onto
+      approved: $read.output.head
+      command: $command.output
+      validate_command: $INPUTS.validate_command
+    output_format:
+      type: object
+      properties:
+        result: { type: string, enum: [pushed, passed, failed, conflict, skipped, unchecked] }
+        onto: { type: string }
+        base: { type: string }
+        head: { type: string }
+        command: { type: string }
+        lines: { type: string }
+        conflicts: { type: array, items: { type: string } }
+      required: [result, onto, base, head, command, lines, conflicts]
+
+  - id: merge
+    display: { label: Merges the reviewed commit }
+    depends_on: [command, combined]
+    when: "$combined.output.result == 'passed' || $combined.output.result == 'skipped'"
+    runtime: bun
+    script: merge
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      combined: $combined.output
+      method: $command.output.method
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [landed, moved, stop] }
+        said: { type: string }
+      required: [outcome]
+
+  - id: end
+    display: { label: "Asks you, or says it merged" }
+    depends_on: [read, hold, combined, merge]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    script: end
+    mutates_checkout: false
+    with:
+      review: $INPUTS.review
+      change: $INPUTS.change
+      read: $read.output
+      hold: { from: $hold.output, if_skipped: "" }
+      combined: { from: $combined.output, if_skipped: "" }
+      merge: { from: $merge.output, if_skipped: "" }
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [ask, not_landed, landed, closed, returned] }
+        summary: { type: string }
+        change: { type: string }
+        head: { type: string, description: The reviewed commit. }
+      required: [outcome, summary, change, head]

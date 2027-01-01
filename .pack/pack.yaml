@@ -257,6 +257,35 @@ bindings:
     item: { field: subject.number, prefix: pr- }
     inputs:
       number: { event: subject.number }
+  # A reviewed pull request from outside. `land-outside` asks an operator about one the review
+  # would approve or left a question on. It starts after the other verdicts too, to close the
+  # question an earlier review left. Only the answer `land` starts a landing, on the land
+  # stage's one slot. Nothing that follows `land` follows it: catch-up and the builder push to
+  # the change's branch, and this one is the contributor's.
+  land-outside-after-inspect:
+    workflow: land-outside
+    resource: land-outside
+    capacity: 3
+    overlap: queue
+    run_ended:
+      workflow: inspect
+      outcome: [approve, ask, return, replan]
+    inputs:
+      review: { result: "" }
+      change: { result: /change }
+  land-outside-after-answers:
+    workflow: land-outside
+    resource: land
+    capacity: 1
+    overlap: queue
+    asks_settled:
+      workflow: land-outside
+      settled: answered
+      option: land
+    inputs:
+      review: { input: review }
+      change: { input: change }
+      answered: land
   # The backlog drain, fire-only: `archon trigger fire --binding <this file> --input key=drain-<date>`.
   # Each drain runs on its own item, so give each a new key. A timer cannot start it,
   # because a tick is about no item and the drain's asks need one: fire it by hand, or

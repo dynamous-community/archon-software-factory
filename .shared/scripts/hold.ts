@@ -1,11 +1,12 @@
-// Land, before anything is checked or merged: is the landing branch red? Red means the
-// checks the land policy says must hold on the branch after a landing failed at its head, as
-// pushes to the branch ran them: a hand dispatch or a schedule on the same commit is not the
-// branch's state. While the head's checks have not settled, the newest older commit where
-// they all finished decides. While it is red, only its repair lands (see .shared/repair.ts):
-// every other change ends the land stage waiting on the branch, and the engine starts it again
-// once the newest finished commit since the red one is green. Landing more on a red branch
-// piles changes onto a failure nobody can attribute any more.
+// Before a landing (land, land-outside) checks or merges anything: is the landing branch red?
+// Red means the checks the land policy says must hold on the branch after a landing failed at
+// its head, as pushes to the branch ran them: a hand dispatch or a schedule on the same commit
+// is not the branch's state. While the head's checks have not settled, the newest older commit
+// where they all finished decides. While it is red, only its repair lands (see
+// .shared/repair.ts). Any other change of ours ends the land stage waiting on the branch, and
+// the engine starts it again once the newest finished commit since the red one is green; about
+// one from outside the operator is asked again. Landing more on a red branch piles changes onto
+// a failure nobody can attribute any more.
 //
 // Known gap: an older commit is read with every run on it, a schedule's included, because the
 // forge reads only a branch's head as its pushes ran it.
@@ -16,9 +17,9 @@
 // issue the item was ordered from. Reads the forge and git, writes nothing.
 import { execFileSync } from 'node:child_process';
 import { emit, forge, input, item } from 'archon:script';
-import { branchHead, newestFinished } from '../../.shared/branch-checks.ts';
-import { fetchedBranch } from '../../.shared/fetched.ts';
-import { isRepair, openRepairs, REPAIR_LABEL } from '../../.shared/repair.ts';
+import { branchHead, newestFinished } from '../branch-checks.ts';
+import { fetchedBranch } from '../fetched.ts';
+import { isRepair, openRepairs, REPAIR_LABEL } from '../repair.ts';
 
 /** How many of the branch's newest commits are read at most to find a finished run. */
 const NEWEST = 15;
