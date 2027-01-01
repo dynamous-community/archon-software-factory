@@ -1,0 +1,109 @@
+name: land-queue
+description: |
+  Shadow. An agent looks at every change on its way to the landing branch and decides which of
+  the cleared ones land together now, in which order, which wait, and which go back to their
+  builder. A script stacks its choice on the landing branch, to see that it merges. Nothing is
+  pushed, tested or merged.
+
+model: ['@land-gate', large]
+
+inputs:
+  size:
+    default: "5"
+    description: How many changes one round may land. A whole number.
+
+observes: true
+returns: { node: end, outcome: outcome, summary: why }
+
+display:
+  label: Merge queue
+  short: "What lands next?"
+  blurb: "Looks at every finished change at once and decides what lands together, in which order, and what waits. A rehearsal: it merges nothing."
+  outcomes:
+    decided: { label: round decided, story: The merge queue said what it would land }
+  phases:
+    - label: Look
+      cards:
+        - { title: Changes on their way, text: "Reads every open change, its size, where it stands and what it collides with", icon: list, kind: script, covers: [onto, facts] }
+    - label: Decide
+      cards:
+        - { title: Merge queue, text: "Decides what lands now, in which order, what waits and what goes back", icon: list-ordered, kind: agent, covers: [decide] }
+        - { title: Stack, text: "Checks the decision and stacks the changes on the landing branch, without pushing", icon: layers, kind: script, covers: [end] }
+
+nodes:
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
+
+  - id: facts
+    display: { label: Reads every change on its way }
+    depends_on: [onto]
+    runtime: bun
+    mutates_checkout: false
+    script: facts
+    with:
+      onto: $onto.output
+    output_format:
+      type: object
+      properties:
+        onto: { type: string }
+        tip: { type: string }
+        unread: { type: array }
+        changes: { type: array }
+      required: [onto, tip, unread, changes]
+
+  - id: decide
+    display: { label: Decides the round }
+    depends_on: [facts]
+    command: land-queue
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        land:
+          type: array
+          description: 'The changes that land in this round, in order.'
+          items:
+            type: object
+            additionalProperties: false
+            properties: { change: { type: string, description: 'Its address.' }, why: { type: string, description: 'Why now and why at this place.' } }
+            required: [change, why]
+        wait:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties: { change: { type: string }, until: { type: string, description: 'What it waits for.' }, why: { type: string } }
+            required: [change, until, why]
+        send_back:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties: { change: { type: string }, adapt_to: { type: array, items: { type: string }, description: 'The address of each change it has to take in.' }, note: { type: string, description: 'For its builder: what to change and why.' } }
+            required: [change, adapt_to, note]
+        coming: { type: string, description: 'What you protect or prepare for among the changes that are not cleared yet. Empty when nothing.' }
+        doubts: { type: string, description: 'What could make this round red, and which change you would take out first.' }
+        why: { type: string, description: 'The thinking behind the round, in a few sentences an operator can follow.' }
+      required: [land, wait, send_back, coming, doubts, why]
+
+  - id: end
+    display: { label: Stacks the round }
+    depends_on: [facts, decide]
+    runtime: bun
+    mutates_checkout: false
+    script: stack
+    with:
+      facts: $facts.output
+      decided: $decide.output
+      size: $INPUTS.size
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [decided] }
+        why: { type: string }
+        stacked: { type: array }
+        conflicts: { type: array }
+      required: [outcome, why, stacked, conflicts]
