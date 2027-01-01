@@ -26,22 +26,21 @@ export function checksAt(ref: Ref, revision: string): CommitChecks {
   };
 }
 
-/**
- * The checks at `revision` once the host had time to start some. A host registers a run within
- * seconds of the event that starts it, so a commit that still shows none after two minutes has
- * none coming, and a wait on them would never end. Returns as soon as one shows.
- */
-export function checksOnceStarted(ref: Ref, revision: string): CommitChecks {
-  let read = checksAt(ref, revision);
-  for (let waited = 0; !started(read) && waited < 120; waited += 10) {
-    Bun.sleepSync(10_000);
-    read = checksAt(ref, revision);
-  }
-  return read;
-}
-
 /** Whether the host ran, runs or is about to run any check at the commit. */
 export const started = (commit: CommitChecks) => commit.units.length > 0 || commit.pending;
+
+/**
+ * Whether a check starts at `revision` within two minutes. A host registers a run within seconds
+ * of the event that starts it, so a commit that still shows none by then has none coming, and a
+ * wait on its checks would never end. Returns as soon as one shows.
+ */
+export function startsChecks(ref: Ref, revision: string): boolean {
+  for (let waited = 0; ; waited += 10) {
+    if (started(checksAt(ref, revision))) return true;
+    if (waited >= 120) return false;
+    Bun.sleepSync(10_000);
+  }
+}
 
 /** Finished: checks reported, none still running and none cancelled. */
 export const finished = (commit: CommitChecks) => commit.units.length > 0 && !commit.pending && !commit.cancelled;

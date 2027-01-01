@@ -110,7 +110,7 @@ nodes:
         commits: { type: array, description: 'Newest first, down to the newest commit whose checks all finished without a cancelled one, and always the merge commit.' }
         proof: { type: string, description: 'That newest finished commit. Empty when none is listed.' }
         wait_at: { type: string, description: 'Where a wait settles while checks still run. Empty when nothing newer than the proof is pending and CI has reported at the merge commit.' }
-        never_checked: { type: boolean, description: 'No check ran at the merge, at a later commit or at the commits that landed before it, so none is coming.' }
+        never_checked: { type: boolean, description: 'This branch gets no checks after a landing: none at the commits before the merge and none since, so none is coming.' }
         unlisted: { type: integer, description: 'Commits above the merge not read, past the newest fifteen.' }
         note: { type: string }
       required: [merged, branch, merge_commit, tip, commits, proof, wait_at, never_checked, unlisted, note]

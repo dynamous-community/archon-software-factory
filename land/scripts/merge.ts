@@ -11,8 +11,7 @@
 // `decided`, the land agent's result, with the merge `method` and, in `wait_at`, the commit of a
 // run the operator's answer named.
 // Outcomes: `landed` (with the landed commit); `waiting`, the change was a draft and was taken
-// out of draft, so its checks run first (a host that starts none has nothing to wait for: the
-// change then merges on the combined tree that passed); `moved`, the landing branch moved past the
+// out of draft, so its checks run first; `moved`, the landing branch moved past the
 // checked base and nothing was merged; `stop`, nothing checked the change, or the forge
 // refused or could not confirm the merge, with what it said and, for a refusal, its typed
 // kind in `refusal`.
@@ -24,7 +23,7 @@
 // result and never fails the landing. A change closed without merging keeps its branch.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { emit, forge, ForgeError, HostCommandError, input } from 'archon:script';
-import { checksOnceStarted, started } from '../../.shared/branch-checks.ts';
+import { startsChecks } from '../../.shared/branch-checks.ts';
 import { elsewhere } from '../../.shared/checks-wait.ts';
 
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -59,15 +58,15 @@ function land() {
   // The land stage owns leaving draft. A draft's checks may never have run (CI often skips
   // drafts), so it is taken out of draft here and the stage waits for the checks that starts,
   // instead of merging what nothing ran on. `land-after-checks` starts it again when they settle.
-  // On a host that starts none, nothing would ever settle: it goes on only when the combined
-  // tree passed the project's own command, and that is then what checked it.
+  // When the host starts none, nothing would ever settle: the change then merges on the combined
+  // tree, when that passed the project's own command.
   if (forge('pr.view', { selector: { kind: 'number', ref } })?.pr.is_draft === true) {
     forge('pr.ready', { ref });
-    if (!checked || started(checksOnceStarted(ref, head)))
+    if (!checked || startsChecks(ref, head))
       return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
         said: 'The change was cleared to land but was still a draft, so it was taken out of draft. Its checks run now, and the land stage starts again when they settle.' };
   }
-  // Read last, right before the merge: the draft step above can take minutes.
+  // Read right before the merge: the draft step above can take minutes.
   if (checked) {
     const line = execFileSync('git', ['ls-remote', 'origin', `refs/heads/${onto}`], { encoding: 'utf8' }).trim();
     const now = line.split(/\s+/)[0] ?? '';
