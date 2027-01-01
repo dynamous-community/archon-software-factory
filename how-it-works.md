@@ -3,7 +3,7 @@ groups:
   - name: Intake
     blurb: Order, triage, split and link, and draining the backlog
     kind: intake
-    stages: [drain, order, triage, split, link, complexity]
+    stages: [drain, order, triage, split, link]
   - name: Plan and build
     blurb: Plan, then build
     kind: build
