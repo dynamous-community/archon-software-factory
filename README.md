@@ -851,7 +851,7 @@ When no member is open, it runs once. An agent (`@reporter`) reads the order and
 
 When the order was taken from an issue, as an epic or a PRD that was split is, a `reported` order also puts the report on that issue and closes it: completed when a member was delivered, not planned when none was. A PRD gets the report and stays open, because its verdict is judged on real use after release ([`policy/split.md`](policy/split.md)). It leaves the issue open, with a notice, when the split kept members for later, since those are not members yet, and when `member_issues` is `off`. A `proposed` change says in its description that it closes the issue, a PRD's excepted, so the issue closes when it lands.
 
-Read the report in the run's result (`archon workflow get <run-id> --json`, under `terminal_record.returns.value.report`). One line of it is a notice: `archon workflow attention --watch --notices` prints it, and `archon workflow attention --notices --since 1d` lists it afterwards. It is not an ask, because it asks nothing.
+Read the report in the run's result (`archon workflow get <run-id> --json`, under `result.value.report`). One line of it is a notice: `archon workflow attention --watch --notices` prints it, and `archon workflow attention --notices --since 1d` lists it afterwards. It is not an ask, because it asks nothing.
 
 After `proposed`, the change goes the way of any ready change. The land gate asks you, or acts on the land policy with `land_gate: policy`; `land` merges it into the base branch when it still merges, its checks are green and the combined tree passes; `drop` closes it and ends the item. The gate's run is a step on the work order's item, so the item is open again and its ask shows in attention. The stage proposes and does nothing else: it merges nothing and changes no branch.
 
@@ -889,7 +889,7 @@ archon workflow runs --item <key>
 archon workflow get <run-id> --json
 ```
 
-The first shows the item's last link run as `waiting` and its `depends_on` links; the second has the keys in `waits_on`, under `terminal_record.returns.value`.
+The first shows the item's last link run as `waiting` and its `depends_on` links; the second has the keys in `waits_on`, under `result.value`.
 
 **What starts it.** When an item that another depends on ends, the link stage starts again on the waiting item, with its text and judgment read from its own earlier runs. The blocker landed, or its builder showed that nothing needed to change: the link stage ends the link and ends `place`, and plan starts. The blocker ended without landing (dropped or sent back to shaping, judged by triage as not to be built as it is, split, a plan that stopped, or dropped while it waited itself): nothing will land it, so the link stage leaves an ask: `wait`, `start-anyway` or `drop`. It recommends one only when the code tells it whether the item can be built without the other. The same ask is left for a blocking issue nobody has ordered, for a pull request the factory only reviews, and for two items that each need the other first.
 
@@ -937,7 +937,7 @@ A builder that cannot build the plan, and a check round whose reports say the ap
 
 **A change that is already merged.** When the forge says the change is merged and its merge commit is on the landing branch, nobody is asked about it and nothing is built on it, whoever merged it. A build it is sent back to ends `merged`, and so does a land gate that would have asked; both start the land stage, which records the merge and ends `landed` as after any landing. A land stage that would have asked reads the forge once more too, so a merge the forge confirmed late counts.
 
-Each check run leaves the report on the pull request, and the host stage closes it. Each check or host run's result says which round it was (`archon workflow get <run-id> --json`, under `terminal_record.returns.value`).
+Each check run leaves the report on the pull request, and the host stage closes it. Each check or host run's result says which round it was (`archon workflow get <run-id> --json`, under `result.value`).
 
 To start a build by hand on an item:
 
