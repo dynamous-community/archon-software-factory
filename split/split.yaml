@@ -28,7 +28,7 @@ inputs:
     description: What the last split of this item returned, so members already started are not started again.
   ordered:
     result_of: order
-    description: What the item's last order returned. Its `issue` is the issue the item was ordered from, which each member's issue links to.
+    description: What the item's last order returned. Its `issue` is the issue the item was ordered from, which each member's issue links to; its `depends_on` is what has to land before any member.
 
 # The engine defines the `asks` property of the result, so the `members` node's output format leaves it out.
 # A split that ends `waiting` started nothing: every member waits on a ruling, a signal or
@@ -151,11 +151,13 @@ nodes:
       const missing = together && cut.landing?.exists !== true;
       // A member that starts now and depends on another member, or on another item of the
       // factory, is ordered with what it depends on: the link stage holds it until that has
-      // landed, and places it then. Other items keep their own keys.
+      // landed, and places it then. Other items keep their own keys. What the item's own order
+      // says must land first holds for every member.
+      const ordered = parse('ordered');
       const members = (cut.members ?? []).map((m: any) => {
         const dependsOn = [...new Set([
           ...(m.depends_on ?? []).map(keyOf),
-          ...(m.depends_on_items ?? []).map((key: unknown) => String(key).trim()).filter(Boolean),
+          ...[...(m.depends_on_items ?? []), ...(ordered?.depends_on ?? [])].map((key: unknown) => String(key).trim()).filter(Boolean),
         ])];
         const now = !whole && !missing && m.start === 'now' && String(m.brief ?? '').trim() !== '';
         return {
@@ -194,7 +196,7 @@ nodes:
       }
       if (repo) {
         let partOf = `This is one piece of the larger item \`${parent}\`, which was split into members that are each built on their own.`;
-        const from = parse('ordered')?.issue;
+        const from = ordered?.issue;
         if (from) {
           try {
             partOf = `Part of ${forge('workitem.view', { ref: from }).url}, which was split into members that are each built on their own.`;
