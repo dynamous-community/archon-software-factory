@@ -1,6 +1,6 @@
 # Would one narrowed round settle it without asking?
 
-In the check stage, with `narrowed-round`, the stage sends the change back once more by itself, with `narrowed_to` as what the builder is given, and the ask you wrote is not raised. It does that once since the item was last planned; after that it always asks. With `ask`, the ask is raised. In the host stage the ask is always raised and your answer here is recorded only, to be compared later with what the operator answered. Nothing you say here is shown in the ask.
+With `narrowed-round`, the stage sends the change back once more by itself, with `narrowed_to` as what the builder is given, and the ask you wrote is not raised. It does that once since the item was last planned; after that it always asks. With `ask`, the ask is raised. Nothing you say here is shown in the ask.
 
 Answer it in `last_round`, after you have read every round and decided your ask.
 

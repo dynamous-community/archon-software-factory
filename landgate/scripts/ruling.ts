@@ -22,6 +22,8 @@
 //     head, the operator is asked, so a loop of landings that keep missing reaches a person.
 //     A catch-up since gives a new head, and every catch-up needs the landing branch to have
 //     moved, so carrying it again there is progress, not a loop.
+// What catch-up found on the change that was never approved (`unapproved`) is covered by no
+// ruling given before it, and the gate asks whatever the land policy says.
 // Anything else, or anything it cannot read, does not cover, and the gate asks.
 //
 // What it does not establish is left to the gate's agent, which reads the host: that the
@@ -35,12 +37,11 @@
 // judge before the ruling covers, and `text` for the gate's prompt.
 import { execFileSync } from 'node:child_process';
 import { emit, input, item, runId, runResult } from 'archon:script';
-import { ownDiffers } from '../../.shared/own-diff.ts';
+import { landingTip } from '../../.shared/fetched.ts';
+import { type Commit, commitsSince, handWritten, ownDiffers } from '../../.shared/own-diff.ts';
 
 const git = (...args: string[]) =>
   execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-const tryGit = (...args: string[]): string | null => { try { return git(...args); } catch { return null; } };
-const contains = (commit: string, tip: string) => tryGit('merge-base', '--is-ancestor', commit, tip) !== null;
 const short = (sha: string | null) => (sha ?? '').slice(0, 10);
 const resultOf = (id: string): Record<string, unknown> | null => {
   try {
@@ -51,6 +52,7 @@ const resultOf = (id: string): Record<string, unknown> | null => {
 };
 
 const onto = `origin/${input('onto').trim()}`;
+const tip = landingTip(input('onto').trim());
 const change = input('change').trim();
 const head = git('rev-parse', 'HEAD');
 const read = item();
@@ -80,13 +82,22 @@ const ruling = latest && asking ? {
   head: headOf(asking),
 } : null;
 
-type Commit = { sha: string; subject: string; kind: string };
+// What the last catch-up on this change found that no approval covers (catchup.ts), until an
+// operator has answered a landing ask since: those asks show it, so the answer covers it.
+const caughtUp = runs
+  .filter(run => ours(run) && run.pack?.workflow === 'catchup' && run.status === 'completed' && resultOf(run.id)?.change === change)
+  .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+  .at(-1);
+const unapproved = caughtUp && !(latest && latest.at > caughtUp.startedAt)
+  ? String((resultOf(caughtUp.id)?.compared as { unapproved?: unknown } | undefined)?.unapproved ?? '') : '';
+
 const not = (why: string, commits: Commit[] = []) =>
-  ({ covers: false, judge: false, resolutions: '', ruling, head, commits, why });
+  ({ covers: false, judge: false, resolutions: '', unapproved, ruling, head, commits, why });
 // The text a resolution prompt reads stays bounded; past it the agent is told what was cut.
 const RESOLUTIONS_CAP = 40_000;
 
 const judged = (() => {
+  if (unapproved) return not(unapproved);
   if (!ruling) return not('No operator has answered an ask of the land gate or the land stage on this item.');
   if (ruling.option !== 'land') return not(`The latest answer to a landing ask chose \`${ruling.option}\`, not \`land\`.`);
   if (!ruling.head) return not(`The ${ruling.stage} run the operator answered (${ruling.run}) recorded no commit, so what the ruling covered cannot be established.`);
@@ -95,19 +106,14 @@ const judged = (() => {
   const carried = runs.find(run => ours(run) && run.pack?.workflow === 'landgate' && run.outcome === 'land'
     && (resultOf(run.id)?.ruled as { ref?: unknown } | undefined)?.ref === ruling.ref && headOf(run) === head);
   if (carried) return not(`Gate run ${carried.id} already carried this ruling out at this head, and the change came back unchanged: a ruling is carried out once per head.`);
-  const covered = (why: string, commits: Commit[] = []) => ({ covers: true, judge: false, resolutions: '', ruling, head, commits, why });
+  const covered = (why: string, commits: Commit[] = []) => ({ covers: true, judge: false, resolutions: '', unapproved, ruling, head, commits, why });
   if (ruling.head === head) return covered('The head is the commit the operator ruled on.');
-  if (!contains(ruling.head, head)) return not(`The head no longer contains ${short(ruling.head)}, the commit the operator ruled on: the branch was rewritten.`);
-  const commits = (tryGit('rev-list', '--reverse', '--first-parent', '--parents', `${ruling.head}..${head}`) ?? '')
-    .split('\n').filter(Boolean).map(line => {
-      const [sha, ...parents] = line.split(' ');
-      const merged = parents.slice(1);
-      return { sha, subject: tryGit('log', '-1', '--format=%s', sha) ?? '', kind: merged.length && merged.every(p => contains(p, onto)) ? 'base-merge' : 'other' };
-    });
+  const commits = commitsSince(ruling.head, head, tip);
+  if (!commits) return not(`The head no longer contains ${short(ruling.head)}, the commit the operator ruled on: it was never pushed, or the branch was rewritten.`);
   if (!commits.length) return not(`No commit between ${short(ruling.head)} and the head could be listed.`);
   const others = commits.filter(c => c.kind !== 'base-merge');
   if (others.length) return not(`${others.length} commit(s) since the ruling are not merges of ${onto}.`, commits);
-  const compared = ownDiffers(ruling.head, head, onto);
+  const compared = ownDiffers(ruling.head, head, tip);
   if ('error' in compared) return not(`What the change itself does could not be compared: ${compared.error}`, commits);
   const took = compared.dropped.length
     ? `, but for ${compared.dropped.slice(0, 8).join(', ')}, which it no longer touches: the merges took ${onto}'s version there, so the change only shrank and the ruling carries over`
@@ -117,7 +123,7 @@ const judged = (() => {
   // resolved by hand is what the gate's agent must judge.
   const resolved: string[] = [];
   for (const c of commits) {
-    const remerge = tryGit('show', '--remerge-diff', '--format=', c.sha);
+    const remerge = handWritten(c.sha);
     if (remerge === null) return not(`The resolution of merge ${short(c.sha)} could not be read.`, commits);
     if (remerge) resolved.push(`### Merge ${short(c.sha)}: ${c.subject}\n\n${remerge}`);
   }
@@ -125,7 +131,7 @@ const judged = (() => {
   if (!resolved.length) return covered(`Every commit since the ruling merges ${onto} in, and git merged each by itself (no hand resolution); the change's own lines moved in ${files} only by those merges.`, commits);
   let text = resolved.join('\n\n');
   if (text.length > RESOLUTIONS_CAP) text = `${text.slice(0, RESOLUTIONS_CAP)}\n\n[cut: ${text.length - RESOLUTIONS_CAP} more characters of resolutions; read the rest with \`git show --remerge-diff\` on the merges above]`;
-  return { covers: false, judge: true, resolutions: text, ruling, head, commits,
+  return { covers: false, judge: true, resolutions: text, unapproved, ruling, head, commits,
     why: `Every commit since the ruling merges ${onto} in, but ${resolved.length} of them were resolved by hand and changed what the change itself adds and removes in ${files}. The ruling carries over only if those resolutions only reconcile the change's own edits with ${onto}.` };
 })();
 

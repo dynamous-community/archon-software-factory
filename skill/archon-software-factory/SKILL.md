@@ -48,12 +48,12 @@ Do these before anything else, and tell the person what you found in a few lines
 
 1. `archon workflow status --json`: which holds are set (`holds`, empty when none: the install
    hold, or a hold on a project or an item), which runs are active,
-   and which have a stalled tool call (`attention`).
+   and what each needs, such as a stalled tool call (`attentionItems`).
 2. `archon workflow attention --json`: every open ask, and every item that nothing moves
-   (`kind: stopped`, with the stage, the outcome and why): its last run failed, ended where
-   nothing starts, was cancelled or abandoned (`cancelled: true`), or left asks or waits that
-   all closed with nothing started after them; also a run whose process is gone and a start
-   that was refused. A failed run that only observes its item (a landed check, say), failed
+   (`kind: stopped`, with the stage, the outcome and why): a run failed and no later run on
+   the item has completed, or its last run ended where nothing starts, was cancelled
+   (`cancelled: true`), or left asks or waits that all closed with nothing started after
+   them; also a run whose process is gone and a start that was refused. A failed run that only observes its item (a landed check, say), failed
    at launch, or ran on no item is `kind: run_failed`. All of them wait on an operator and
    take no answer; each entry's text names the commands that close it, and `items.md`, "An
    item that stopped or failed", says which to choose. Step 4 is the cross-check: an item
@@ -68,10 +68,10 @@ Do these before anything else, and tell the person what you found in a few lines
    (`items.md` says what each outcome leads to). It
    says what a start waits behind, when a run's owner process is gone (with the `resume`
    and `abandon` commands), and when an admitted start is `unowned` (run it once with
-   `archon trigger execute <request-id> --host <host-id>`). Never abandon a run because
+   `archon start execute <start-id> --host <host-id>`). Never abandon a run because
    it is old; abandon only one whose process you have verified is gone.
-6. With label intake set up: `archon workflow wake schedule status --json` shows whether
-   the wake job is installed, registered, and what its last pass failed on.
+6. `archon event list`: whether something reads the label and check rules, and when it last
+   did. `archon workflow wake schedule status --json` says what the wake job's last pass failed on.
 
 Then keep one `archon workflow attention --watch --json` stream open as a background task
 for the session (archon-cli skill, "Watch once").
@@ -124,10 +124,10 @@ these, suggest how to improve it; edit it only when the person agrees.
   fire the work order with `"land_on": "<branch>"`. The order records the branch and the
   members take it. When the last member is done, the `order-done` stage proposes the branch
   against the base branch and the land gate asks, on the work order's item.
-- **The label as an order.** With label intake set up, adding the label `factory` to an
+- **The label as an order.** When something reads the label rules (`archon event list`), adding the label `factory` to an
   issue orders it as `issue-<number>`. A label that was already there when intake was first
   seen starts nothing; remove it and add it again. Only issues are ordered by it.
-- **The label as a review.** With the `inspect-on-label` binding set up the same way, adding
+- **The label as a review.** In the same way, adding
   the label `factory-review` to a pull request someone else proposed starts `inspect` on
   `pr-<number>`: it posts its report on the pull request and changes nothing in it. One that is
   merged or closed when the run starts is not reviewed.
@@ -149,10 +149,10 @@ these, suggest how to improve it; edit it only when the person agrees.
 
 ## Pause and resume
 
-`archon hold set` stops every new start on the install, not only the factory's. Running
+`archon hold set --install` stops every new start on the install, not only the factory's. Running
 stages finish, and orders, labels and answers are still recorded. A failed run's resume
 is refused too (`held`, with the `holds` that keep it): lift that hold before you resume
-anything; `archon hold list` shows every hold. `archon hold withdraw`
+anything; `archon hold list` shows every hold. `archon hold withdraw --install`
 starts what was kept. Set it before a pack or Archon update, when the machine is needed,
 or when spend must stop. Nothing withdraws it on a timer, so say who must withdraw it.
 
@@ -160,22 +160,20 @@ or when spend must stop. Nothing withdraws it on a timer, so say who must withdr
 
 Follow "Update the pack" in the README, in this order:
 
-1. `archon hold set`, and wait until `archon workflow status`
+1. `archon hold set --install`, and wait until `archon workflow status`
    shows no start queued. If the pack was already updated without a hold, set it now and go on.
 2. `archon plugin update dynamous-community/archon-software-factory`.
 3. `archon pack bindings dynamous-community.archon-software-factory --repo <the same repo> --apply --dry-run --run-as <user>`,
    from the project's checkout, with any other flag setup passed (`--host`, `--config`, `--labellers` and so on).
    The binding files setup wrote show the host and config they carry; if you cannot tell, ask.
    Read what it would add, replace and remove, then run it again without `--dry-run`. It registers
-   the pack's bindings and removes the ones the pack dropped; it touches no file it did not write.
+   the pack's bindings, label and check rules included, and removes the ones the pack dropped; it touches no file it did not write.
    `archon trigger whoami` prints the user. When it refuses files because they have no `pack`
    field (an Archon before 0.19 wrote them), ask before applying once with `--force`: it replaces
    those files, and any hand edit in them.
-4. For each event file the apply added or replaced, copy its `binding` object into the sources file
-   in place of the entry with the same `bindingId`, and delete each entry it names as dropped.
-5. `archon trigger check`, and fix what it reports.
-6. `archon hold withdraw`, then check that what the hold kept has started.
-7. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace this skill (leave out `~` when it is installed in the project).
+4. `archon trigger check`, and fix what it reports.
+5. `archon hold withdraw --install`, then check that what the hold kept has started.
+6. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace this skill (leave out `~` when it is installed in the project).
 
 Runs that started before the update finish on the pack revision they started with.
 
@@ -183,10 +181,6 @@ Runs that started before the update finish on the pack revision they started wit
 
 - Nothing enters on its own unless the project sets `drain: auto`: every item is ordered by
   an operator, by hand, by label, or by approving a drain's list.
-- The link stage waits only on a member of the item's work order or on what its order
-  states; an outside item it names as `would_wait` and does not wait on. A member on the
-  same files as another it names as `would_follow`, and waits on only when the project sets
-  `same_files: in_order`.
 - A waiting item is told when what it waits on ends, not when it only sits.
 - A work order is reported once, when its last member is done (`order-done`; the report is in
   that run's result and a notice). A member ended by hand starts no report: start

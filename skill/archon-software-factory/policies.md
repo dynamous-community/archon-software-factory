@@ -29,10 +29,6 @@ Suggest a change, never make it unasked. Suggest it when you see:
   a path that never matters. Offer a land policy line for it, and say the land gate stays in
   shadow (`land_gate: shadow`) until its recorded judgments have matched the person's answers
   for a while; `land_gate: policy` lets it act.
-- **"This is too slow" on a trial or a prototype.** Offer `review_bar: critical`: only critical
-  findings send a change back, and the rest is on the report and filed as follow-up. Say how many
-  rounds it would have saved (`archon metrics sf.round_only_normal`), and offer to turn it off
-  again when the project gets real users.
 - **A document the person points to** ("we have a guide for that") that no policy names.
 
 ## How to suggest it
@@ -40,8 +36,8 @@ Suggest a change, never make it unasked. Suggest it when you see:
 Tell the person, in a few lines: what you saw (the asks or items, by key), the line you would
 add, which file it goes in, and which stage reads it. Offer it as a choice, with your
 recommendation. When they agree, write the change on a branch and open a pull request: a stage
-reads the settings and policy files from the pushed branch, so a change takes effect once it is
-merged. Keep a policy short and in the project's own words; a ruling is one entry: the
+reads the settings from the base branch and a policy file from its own checkout, so a change
+takes effect for new work once it is merged, and for an open change once that has the merge. Keep a policy short and in the project's own words; a ruling is one entry: the
 question, the answer, and the document it rests on when there is one.
 
 Do not write a policy line from a single answer, and do not turn one item's decision into a

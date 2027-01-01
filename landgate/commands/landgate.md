@@ -10,7 +10,7 @@ Where the change is proposed:
 
 $INPUTS.change
 
-The branch it lands on: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`.
+The branch it lands on: `$onto.output`.
 
 What delivery ended with:
 
@@ -40,9 +40,13 @@ This is a fact about the commits, not a judgment: use it as it is. When it cover
 
 Write in `why` what you read. The ruling step decides which ruling counts and which commits it covers; you judge only the host and the answer's words. Leave your ask as below either way: it is what the operator reads when the ruling does not hold.
 
+When the ruling step says the change holds what was never approved, an operator is asked whatever the policy says. Judge everything else as usual, and recommend what to do about those commits: `land` accepts the change as the host has it now; `send-back` has the builder put back or take out what you name.
+
 The project's land policy says which changes may land without an ask. It is below, as the landing branch has it now (empty when the project names none). Read it here, not from your checkout: your checkout is the change's branch, which may edit the policy, and a change is never judged by its own edit of it. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
 
 $policy.output
+
+When what delivery ended with holds a `full_run`, that is the project's full test run of this change. Its state is printed in your ask by a script, so do not repeat it. Unless it is `passed` or `not_needed`, an operator is asked whatever the policy says: say what the run leaves unproved, and recommend what to do about it. `land` with a condition in its words, such as "once the full run is green", has the land stage wait for that run after someone ran it again on the host. `send-back` has the builder act on the change. The run tested the other changes in `members` too, and each of them has its own ask.
 
 Which commits on the change our checks read, worked out from the item's runs and git before you started:
 
@@ -58,7 +62,7 @@ $sizes.output
 
 Being behind the branch the change targets, or conflicting with it, is not the change's fault and is not judged here: the land stage brings the change up to date and checks the merged tree before it merges, and a change that needs its builder for that goes back without costing a round. Where the policy has a line that the change merges with its target, it holds when the only reason it does not is that the landing branch moved; say in `merges` that it is behind or conflicts.
 
-Other changes may be waiting to land on the same branch. Where the host lists them, look at the open changes proposed against it that are not drafts and touch files this one touches. When landing this one would stop another from merging, or another landing first would stop this one, say which in your `why`, and in the ask's context when you ask, with the order you would land them in. The larger or older change goes first: bringing a small change up to date costs less than a second round on a large one. One order for the same changes, not one per gate: when another of them already waits to land with an order proposed (`archon workflow attention --json` lists the open asks with their context), use that order and say so. Propose a different one only for a reason it missed, and name that reason, so the operator sees one order or a disagreement with its cause, never two orders side by side.
+Other changes may be waiting to land on the same branch. Where the host lists them, look at the open changes proposed against it that are not drafts and touch files this one touches. When landing this one would stop another from merging, or another landing first would stop this one, say which in your `why`, and in the ask's context when you ask, with the order you would land them in. The aim is that all of them land soon and with little rework. Bringing a small change up to date costs less than a second round on a large one, and waiting costs too: a change that is ready does not wait for one that still needs an operator's decision or more work, when the conflict between them is small enough to resolve afterwards. One order for the same changes, not one per gate: when another of them already waits to land with an order proposed (`archon workflow attention --json` lists the open asks with their context), use that order and say so. Propose a different one only for a reason it missed, and name that reason, so the operator sees one order or a disagreement with its cause, never two orders side by side. Put the open changes that should land before this one in `lands_after`, by their address. Your ask shows them, `land` accepts them, and this change then waits until each has merged. Name only a change that is worth waiting for; a change that merely touches the same file needs no order, because each landing is checked against the branch as it is. Leave it empty when this one should go first, or when either order works.
 
 When the ruling step gave you hand-resolved merges (the remerge diffs after its last line), judge them and fill `resolution`; otherwise its `verdict` is `none`. A remerge diff shows what the person or agent who merged wrote on top of git's own merge, conflict markers included. The question is whether each resolution only reconciles the change's own edits with what the landing branch changed, or adds behaviour of its own:
 

@@ -30,6 +30,8 @@ The build policy is what this project's maintainers hold the code of a change to
 
 The test policy is what the test check will hold this change's tests to. Read it now, so the first round is not spent on it: the pack's default at `$PACK_DIR/policy/tests.md`, then the project's own at `$INPUTS.test_policy`, when one is named there. Where they differ, the project's wins. Write only tests that meet it, also where the plan names one that does not, and say in your notes which you left out.
 
+The review policy is what the finished change is held to. Read it the same way: the pack's default at `$PACK_DIR/policy/review.md`, then the project's own at `$INPUTS.review_policy`, when one is named there. It is for reading your change once it is built, not a list to build from. The item decides what the change does, and the policy adds nothing to it: a guard, a test or a sentence that is there only because a check might ask for it is itself more than the item needs.
+
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
 
 You are in your own checkout of the project, on your own branch. Commit your work there. Never switch to another branch in this checkout or create one: the next stage starts from this checkout and refuses it when it is not on the branch you were given.
@@ -53,7 +55,12 @@ The description ends with a section `## Proof`: one entry for each acceptance li
 
 A test is the proof only where the behaviour could break unnoticed without it. A line about documentation or wording is proved by naming where the text now says it; a line a type enforces is proved by naming the type. The checks judge each proof against its line, and ask for a new test only where the proof does not prove it. When you continue a change, bring the section up to date in the change's description, and give the description as it now reads in your result.
 
-Before you end as built, prove it to yourself. Run the tests that read what you changed, wherever they live, and the checks this project runs on a change before it is pushed; its contributor docs and the build policy name them. Then read your whole change once more, from the commit you started on, as a reviewer will: is everything the item asks for there, is anything there that it did not ask for, do the docs still tell the truth. Say in your result what you ran and what it showed. A check you could not run is something you say, not something you skip. The project's own automation runs the whole suite; you do not.
+Before you end as built, prove it to yourself. Run the tests that read what you changed, wherever they live, and the checks this project runs on a change before it is pushed; its contributor docs and the build policy name them. Then read your whole change once more, from the commit you started on, as a reviewer will: is everything the item asks for there, is anything there that it did not ask for, does it hold against the review policy. Two things are missed most, so look for them instead of trusting your memory of the change:
+
+- **Text the change made untrue.** Search the docs, help texts, error messages, comments and agent skills for each name, command, default and behaviour you changed, and correct what is no longer true. Follow each instruction your change prints or documents: does it work in the state where someone reads it?
+- **A rule that now lives in two places.** For each rule, list or name your change writes down, search for the place that already owns it, and use that one.
+
+Say in your result what you ran and what it showed. A check you could not run is something you say, not something you skip. The project's own automation runs the whole suite; you do not.
 
 Do not wait for the checks the host runs on the change: push, and end. The factory waits for them and brings you back when one fails or the change no longer merges.
 

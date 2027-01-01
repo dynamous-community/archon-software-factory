@@ -1,0 +1,109 @@
+name: land-order
+description: |
+  Shadow, since 2026-12-31. When a change is ready to land, an agent looks at every change
+  open for the same branch and says how to get all of them landed with the least rework:
+  land this one now, bring it up to date first, or let others go first, and which change to
+  bring up to date next. It starts nothing and changes nothing. Its result is recorded, to
+  compare with the landings that then fall behind. The land gate still proposes the order
+  that counts.
+
+model: ['@land-gate', medium]
+
+inputs:
+  item:
+    description: The work item as text.
+  change:
+    description: Where the change is proposed.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
+# `observes: true`: its runs act on an item without being steps of it, so they never
+# stop, end or move the item, and one that fails fails only itself.
+observes: true
+returns: { node: end, outcome: outcome, summary: why }
+
+display:
+  label: Landing order
+  short: "Which lands first?"
+  blurb: "Looks at every open change when one is ready, and says how all of them would land with the least rework. A measurement only: it starts nothing."
+  outcomes:
+    none: { label: nothing recorded, story: Landing order recorded nothing }
+    recorded: { label: landing order recorded, story: Landing order recorded what it would do with the open changes }
+  phases:
+    - label: Judge
+      cards:
+        - { title: Landing order, text: "Says what should land now, what should wait, and what to bring up to date next", icon: list-ordered, kind: agent, covers: [judge] }
+    - label: Record
+      cards:
+        - { title: Record, text: "Records the judgment; nothing acts on it", icon: database, kind: script, covers: [end] }
+
+nodes:
+  - id: judge
+    when: "$INPUTS.shadows == 'on'"
+    display: { label: Weighs the open changes }
+    command: land-order
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        now: { type: string, enum: [land, update_first, wait], description: 'What should happen with this change now.' }
+        lands_after: { type: array, items: { type: string }, description: 'With wait: the address of each change this one should wait for. Empty otherwise.' }
+        update_next: { type: array, items: { type: string }, description: 'The address of each change worth bringing up to date as soon as this one has landed. Empty when none.' }
+        conflicts: { type: array, items: { type: string }, description: 'The address of each open change that conflicts with this one, whatever you would do about it.' }
+        breaks_together:
+          type: array
+          description: 'Changes that merge with this one as text and break with it all the same.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              change: { type: string }
+              what: { type: string, description: 'What breaks, with file and line.' }
+            required: [change, what]
+        why: { type: string, description: 'Two or three sentences.' }
+        sure: { type: string, enum: [high, medium, low] }
+      required: [now, lands_after, update_next, conflicts, breaks_together, why, sure]
+
+  # The judgment as records for `archon metrics`: one per ready change.
+  - id: end
+    display: { label: Records the judgment }
+    depends_on: [judge]
+    # Runs when shadows are off and the judgment was skipped, so the run ends `none` rather
+    # than failed with no successful node. A judgment that failed while on still fails here.
+    trigger_rule: all_done
+    runtime: bun
+    mutates_checkout: false
+    with:
+      judge: { from: $judge.output, if_skipped: "" }
+      shadows: $INPUTS.shadows
+      change: $INPUTS.change
+    script: |
+      import { emit, input } from 'archon:script';
+      const said = JSON.parse(input('judge') || 'null');
+      if (input('shadows') === 'on' && !said) throw new Error('the landing order judgment returned nothing');
+      const subject = input('change').trim() || null;
+      const count = (name: string, value: number) => ({ name, unit: 'changes', subject, kind: 'count', value });
+      emit({
+        outcome: said ? 'recorded' : 'none',
+        ...(said ?? { why: '' }),
+        change: subject ?? '',
+        metrics: said ? [
+          count('sf.land_order_conflicts', said.conflicts.length),
+          count('sf.land_order_breaks', said.breaks_together.length),
+        ] : [],
+        metric_dimensions: said ? [{ now: said.now, sure: said.sure }, {}] : [],
+      });
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [recorded, none] }
+        change: { type: string }
+        now: { type: string }
+        lands_after: { type: array }
+        update_next: { type: array }
+        conflicts: { type: array }
+        breaks_together: { type: array }
+        why: { type: string }
+      required: [outcome, change, why]

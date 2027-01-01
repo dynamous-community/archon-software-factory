@@ -38,13 +38,6 @@ A change is returned for something it caused only once. The earlier rounds below
 
 When the latest decision on this item is a `one-more-round` answered on an ask of `stage-check`, this is the round the operator granted, and the change does not go back to them for something small. The same holds when the latest earlier round ended `narrowed`: the stage took this round itself in place of that ask. Only a finding where the item's outcome does not reach whoever it is for, a regression that is a finding, a seam, or severe harm still returns it. Any other finding becomes a note, and goes under `noticed` too, saying it is left over from this change, so it is filed as follow-up work once the change lands.
 
-Say of each finding how severe it is:
-
-- **critical**: the item's outcome does not work in the ordinary use it describes, or does not reach whoever it is for; something people use today breaks in ordinary use; or severe harm, as the review policy names it. When you cannot tell, it is critical.
-- **normal**: every other finding. An acceptance line that is not met while the outcome still works is normal.
-
-The project's review bar is `$INPUTS.review_bar`. With `full`, severity is only recorded and changes nothing. With `critical`, a person chose speed over completeness for this project: only a critical finding stays a finding. Make every normal one a note with `let_through` true, saying in `why_a_note` that the review bar let it through and in `evidence` what leaving it costs, and name it under `noticed` too, so it is filed as follow-up work once the change lands. Say in the summary how many were let through. The bar moves nothing else: a `replan` and an `ask` stand as they are.
-
 The earlier rounds of these checks on this change, oldest first: each run with what it returned, the asks it left and what an operator answered, or the factory's report from those rounds (`[]` in the first round):
 
 $INPUTS.earlier_rounds

@@ -44,8 +44,8 @@ returns:
       cost: The work so far may be discarded.
     - id: take-as-is
       label: taken as it is
-      does: The change goes on to the host round as it is.
-      cost: What the builder left open stays open.
+      does: The builder does not run again. The checks look at the change as it is, with your answer.
+      cost: One check round. What the builder left open stays open.
     - id: drop
       label: dropped by you
       does: The change is closed without merging and the item ends here. Your answer is written on the change as the reason.
@@ -126,6 +126,7 @@ nodes:
       before: $INPUTS.returned
       build_policy: $INPUTS.build_policy
       test_policy: $INPUTS.test_policy
+      review_policy: $INPUTS.review_policy
 
   # A builder that ends `replan` sends the item back to planning by itself, once on an item
   # (the limit of the `replan-after-build` binding). After that it ends in an ask.
@@ -161,6 +162,7 @@ nodes:
       limit: { from: $limit.output, if_skipped: "" }
       checked: $INPUTS.checked
       exhausted: ""   # check and host stages only
+      full_run: ""   # host stage only
       earlier_rounds: ""   # check and host stages only
     output_format:
       type: object

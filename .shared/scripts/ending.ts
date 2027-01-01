@@ -14,16 +14,25 @@
 // check and host stages, the stage's earlier runs on the item since it was last planned; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
 // with its `last_round` judgment, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
-// In the check stage, when the rounds are used up on a return and `last_round` says one
-// narrowed round settles what is left, the stage ends `narrowed` and takes that round itself
-// instead of asking, once since the item was last planned. The host stage records
-// `last_round` only and asks: too few host cases were recorded to act on it there.
+// When the rounds are used up on a return and `last_round` says one narrowed round settles
+// what is left, the stage ends `narrowed` and takes that round itself instead of asking, once
+// for each of the two stages since the item was last planned.
 // `already`, build stage only, the read of whether the change was merged before the builder ran,
 // which ends the stage `merged` with no build. A build that ends `already_holds` must name its
 // evidence and have no change proposed; without either it ends in an ask.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
+// `full_run`, host stage only, what full-run-known.ts found; its `run` is the project's full test
+// run this round read, and the agent's reading completes that record. `needed` is the agent's
+// word on whether the change needs one, empty when it was not asked. A `ready` round of a change
+// that needs a run and has none that stands ends `full_run`, which starts the full-run stage. So does
+// one whose run failed because of another change in it; a run that tested this change alone cannot,
+// so that reads as `broken`. A `broken` run is repeated once by itself, when it was the first run that ended
+// red without this change's fault; after that the land gate asks. The land gate, the full-run stage and later
+// host rounds read the record. A run is waited for at the commit it tests.
+import { execFileSync } from 'node:child_process';
 import { emit, input, recordChange } from 'archon:script';
+import { type FullRun, testedAt } from '../full-run.ts';
 import { checksWait } from '../checks-wait.ts';
 import { complexityLine, withComplexity } from '../complexity-line.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -50,8 +59,8 @@ const lastRound = judged?.last_round ?? null;
 // One narrowed round in place of the ask, when the judgment says it settles every finding
 // left and names the fix. Once since the item was last planned: an earlier round of this
 // stage that carries `last_round` had its rounds used up already, and asked or narrowed then.
-const earlier: { result?: { last_round?: unknown } | null }[] = parse('earlier_rounds') ?? [];
-const narrowed = stage === 'stage-check' && usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
+const earlier: { result?: { last_round?: unknown; outcome?: string; waits?: { about?: unknown }[] } | null }[] = parse('earlier_rounds') ?? [];
+const narrowed = usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
   && String(lastRound.narrowed_to ?? '').trim() !== ''
   && !earlier.some(run => run.result?.last_round);
 
@@ -63,20 +72,27 @@ const unproven = said !== 'already_holds' ? ''
   : evidence.length ? '' : 'The builder says nothing needs to change, but gave no evidence for it.';
 
 // A build names the stage that reads the change next, which the build agent does not know.
+const fullRun = stage === 'stage-host' ? fullRunNow() : null;
+const goesToRun = said === 'ready' && (['needed', 'other'].includes(fullRun?.state ?? '') || (fullRun?.state === 'broken' && fullRun.reds === 1));
 const outcome = already?.merged ? 'merged' : unproven ? 'ask' : narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
-  : said;
-// The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
-const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+  : goesToRun ? 'full_run' : said;
+// The wait a host stage that ends `waiting` leaves: the pull request's checks at its head, or at
+// the commit of a full run that still goes.
+const waited = stage === 'stage-host' && outcome === 'waiting' ? waitForHost() : { waits: [], why: '' };
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'replan', 'ready', 'merged', 'already_holds'].includes(outcome) || waits.length > 0;
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'full_run', 'replan', 'ready', 'merged', 'already_holds'].includes(outcome) || waits.length > 0;
 // A narrowed round names the judgment it acted on, so whoever reads the item sees why no
 // one was asked.
 const summary = narrowed
-  ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
-  : String((already?.merged && already.why) || last.summary || last.stop || '');
+  ? `The rounds are used up; the change went back once more for the fixes named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
+  : [!goesToRun ? '' : fullRun?.state === 'other'
+      ? `The full test run ${fullRun.url} failed because of another change in it (${(fullRun.caused_by ?? []).join(', ') || 'not named'}), so this change goes into the next one.`
+      : fullRun?.state === 'broken' ? `The full test run ${fullRun.url} proved nothing, and no change in it caused that, so it is repeated once. ${fullRun.said}`
+      : 'The host has nothing against the change, so it goes to the full test run.',
+    String((already?.merged && already.why) || last.summary || last.stop || '')].filter(Boolean).join(' ');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
 // An ask this script writes, in the form the stage's agent writes one (`asks: true`). One with
@@ -167,6 +183,7 @@ emit({
   ...(stage === 'stage-host' ? { declined: last.declined ?? [] } : {}),
   asks: withComplexity(asks, complexity),
   ...(stage === 'stage-host' ? { waits } : {}),
+  ...(fullRun ? { full_run: fullRun } : {}),
   ...(lastRound ? { last_round: lastRound } : {}),
   metrics: [
     ...(lastRound ? [{ ...count('sf.last_round_would_narrow', 'asks', lastRound.would === 'narrowed-round' ? 1 : 0), subject: `${change}#${stage}-round-${round}` }] : []),
@@ -178,10 +195,37 @@ emit({
       count('sf.review_rounds', 'rounds', round),
       { ...count('sf.round_findings', 'findings', (last.findings ?? []).length), subject: `${change}#round-${round}` },
       { ...count('sf.round_notes', 'notes', (last.notes ?? []).length), subject: `${change}#round-${round}` },
-      // What the `review_bar` setting does, or would do: whether this round returned the change
-      // with no critical finding, so `critical` would have let it through, and how many it did.
-      { ...count('sf.round_only_normal', 'rounds', said === 'return' && !(last.findings ?? []).some((f: { severity?: string }) => f.severity !== 'normal') ? 1 : 0), subject: `${change}#round-${round}` },
-      { ...count('sf.round_let_through', 'notes', (last.notes ?? []).filter((n: { let_through?: boolean }) => n.let_through).length), subject: `${change}#round-${round}` },
     ] : []),
   ],
 });
+
+function waitForHost() {
+  if (fullRun?.state !== 'running') return checksWait(change, 'head');
+  const at = testedAt(fullRun);
+  if (at === execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()) return checksWait(change, 'head');
+  // Its checks had settled when this round started, so a second wait there would only repeat it.
+  const before = earlier.at(-1)?.result;
+  if (before?.outcome === 'waiting' && (before.waits ?? []).some(wait => wait.about === at))
+    return { waits: [], why: `The checks at ${at} had settled, and the host round still read the full run there as running.` };
+  return checksWait(change, { revision: at });
+}
+
+/** The record of the full run as this round leaves it, null when the project starts none. */
+function fullRunNow(): FullRun | null {
+  const known = parse('full_run');
+  if (known?.state === 'run') {
+    const run: FullRun = known.run;
+    const read = last.full_run;
+    if (run.state === 'not_started' || !read || read.state === 'none') return run;
+    const state = read.state === 'other' && (run.members ?? []).length < 2 ? 'broken' : read.state;
+    // Counted at the first reading only: the host round reads a `broken` run again when it had to wait for other checks.
+    const reds = (run.reds ?? 0) + (run.state === 'running' && ['other', 'broken'].includes(state) ? 1 : 0);
+    return { ...run, state, reds, said: String(read.said ?? ''), ...(state === 'other' ? { caused_by: read.caused_by ?? [] } : {}) };
+  }
+  const judged = known?.state === 'judged' ? known : parse('needed');
+  if (said !== 'ready' || !known || !judged) return null;
+  return {
+    state: judged.needed ? 'needed' : 'not_needed', why: String(judged.why ?? ''), content: known.content, head: known.head, url: '', said: '',
+    ...(judged.needed ? { onto: known.onto, reds: known.reds ?? 0, since: known.since ?? new Date().toISOString() } : {}),
+  };
+}

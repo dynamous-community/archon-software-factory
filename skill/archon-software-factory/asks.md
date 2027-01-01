@@ -50,7 +50,7 @@ choice in `--text`.
 | `send-back` | The same builder, in its checkout, with your text. Then the checks again. |
 | `one-more-round` | The builder with what was returned, then one more check round (check ask) or host read (host ask). That round returns it only for a real defect, and asks again; anything smaller is left as follow-up and the change goes on. |
 | `replan` | Plan, with your text, then delivery again. Use it when the approach is wrong, or the change should be cut differently. |
-| `take-as-is` | After a build or check ask: the host round on the change as it is. After a host ask: the land gate. |
+| `take-as-is` | After a build ask: the checks, on the change as it is. After a check ask: the host round. After a host ask: the land gate. |
 | `land` | The land stage. It merges only when the change still merges, its checks are green and the combined tree passes the land policy's check. |
 | `wait` | On a link ask: the item keeps waiting, and goes on when what it waits on lands. |
 | `build` | On a triage ask: the item is built as it stands; the link stage starts, then plan. |
@@ -65,8 +65,8 @@ that chose different options start nothing: choose one option and answer each qu
 your words. `archon workflow answer` prints what it started, or that nothing started.
 Without an answer an item gets three check rounds and three host reads since it was last
 planned; the third that would return the change asks instead (`archon workflow runs --item
-<key>` shows the limits), unless, in the check stage, one narrowed round of named small fixes
-settles it: the stage takes that round itself once (it ends `narrowed`) and asks after that. After that, another
+<key>` shows the limits), unless one narrowed round of named small fixes settles it: the stage
+takes that round itself once (it ends `narrowed`) and asks after that. After that, another
 round is right while the main thing works and what is left is an ordinary small fix. When the main
 thing still does not work, or something wrong underneath keeps producing findings, prefer
 `replan`, a split, or the person's ruling.
@@ -89,7 +89,32 @@ review. So answer `land` on what you would land again after a catch-up; put a co
 the factory must check in the answer's words (for example "after X merges"), and the gate
 asks again when it is not met.
 
-An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json --verbose`, under `terminal_record.returns.value.asks`.
+When an ask of the land gate starts with "The change on the host is at ...", the pull request
+is not at the approved commit. The ask lists the new and the missing commits with their
+authors. Read them first: `land` merges the pull request as it is now, `send-back` has the
+builder put back or take out what you name.
+
+An ask of the land gate can propose a "Landing order": changes that land before this one.
+`land` accepts it, and the item is held until they have merged. To land it sooner, withdraw
+that hold by its set id (`archon hold list`).
+
+`land` can carry a condition in its text, also on a run at another commit that has the change
+in it. Name the run's branch or commit:
+
+```bash
+archon workflow answer --ref <ref> --choose land --text "Once the full Windows run on tmp/win-8610 is green"
+```
+
+The land stage waits for that run and merges when it passed. It returns the change when the
+run failed because of it, and asks when the run was cancelled, does not exist, or is on a
+commit without the change's head. Start the run before you answer.
+
+An ask of the land gate that starts with "Full run" names the project's full test run of the
+change, the other changes it tested, and how it stands. A run that was cancelled or hit a fault of
+the runner can be run again on the host: do that first, then answer `land` with "Once the full run
+is green". The other changes in the same run ask on their own; one rerun serves them all.
+
+An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json`, under `result.value.asks`.
 
 ## Reading the report
 

@@ -10,11 +10,15 @@ Where the change is proposed (empty when the project has no host):
 
 $INPUTS.change
 
-The landing branch: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`. (A start by hand may give it under its older name: `$INPUTS.landing_branch`.)
+The landing branch: `$onto.output`.
 
 Decisions an operator already made on this item, oldest first; where two disagree, the later one holds:
 
 $INPUTS.answers
+
+What the land gate last ended with, with the project's full test run of this change in `full_run` when there was one:
+
+$INPUTS.gated
 
 The land policy says how this project lands a change. Read the pack's default at `$PACK_DIR/policy/land.md`. The project's own, as the landing branch has it now, is below (empty when the project names none). Where they differ, the project's wins. Read it here, not from your checkout: your checkout is the change's branch, which can predate a change to the policy.
 
@@ -42,8 +46,15 @@ What must hold:
 
 - The branch the change targets is the landing branch. When it is proposed against another branch, stop and name both. Do not retarget it and do not merge it.
 - It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks at the head have not finished, or one has not started, end `waiting` and say which: the stage then waits for them and starts again when they settle, as it would for any check that is still running. Stop only for a check that is missing for good.
-- The head you read the checks at is the combined tree's `head`. When the change moved since, it is behind.
-- A change still in draft is not a reason to stop: its checks may not have run, because drafts often skip them. When the only thing missing is checks a draft never ran, end `merge`. The merge step takes it out of draft, which starts them, and the stage waits for them before anything merges. When the host starts none, the combined tree that passed is what checked the change, and it merges.
+  One red is not a reason to return it: the project's full test run, when the gate below showed the operator that this same run failed or proved nothing and they chose `land` with no condition about it.
+- The head you read the checks at is the combined tree's `head`. When the change moved since, end `moved`: what was pushed since is not what was approved, and catch-up reads it.
+- Every condition the operator set when they chose `land` is met. Read the words of the latest answer that chose it, such as "once the full Windows run on that branch is green" or "after the docs change is in". A condition about a run is judged from that run, read now on the host:
+  - Find the commit it runs at: the change's head, or the newest commit of the branch the answer names. A run at another commit counts only when that commit contains the change's head; a script checks this. Give its full id in `wait_at`, both when you wait for it and when it passed.
+  - Still running, or started and not listed yet: end `waiting`. When checks at the change's head are running too, wait for those first and leave `wait_at` empty.
+  - It failed because of the change: end `returned`. It failed for another reason, was cancelled, does not exist, or ran on a commit without the change's head: end `ask`, and say what you read.
+  - It passed: the condition is met.
+  A condition about anything else that is not met yet, and that no check reports, is an `ask` that says what is missing. The landing order an ask of the gate proposed is not such a condition: it was kept before you started. Never merge on a condition you could not establish.
+- A change still in draft is not a reason to stop: its checks may not have run, because drafts often skip them. When the only thing missing is checks a draft never ran, end `merge`. The merge step takes it out of draft, which starts them, and the stage waits for them before anything merges.
 - A pull request that was already merged when this stage began never reaches you: a step before you records it as landed.
 - Change nothing on the host, and nothing in the checkout.
 
@@ -68,10 +79,11 @@ What must hold:
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, and what we expect in one.
 
-End in one of six outcomes:
+End in one of these outcomes:
 
 - **merge**: on a host, everything above holds and the change should merge now.
 - **landed**: with no host, the landing branch now points at the checked tree.
+- **moved**: on a host, the change's head is no longer the combined tree's `head`. Nothing merges.
 - **behind**: nothing is wrong with the change except that the landing branch moved: it no longer merges, the host wants it up to date, or on a host the combined tree failed. Say in `returned` which files conflict, when you can see them. Its builder brings it up to date and it comes straight back here when nothing but that changed.
 - **returned**: the change does not land as it is, because a check fails, or something besides the landing branch moving is wrong. Say what a builder needs to know to fix it. It goes back to its builder and comes here again.
 - **stop**: something outside the change prevents landing. Say what, and what you recommend. An operator is told.

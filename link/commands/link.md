@@ -51,37 +51,21 @@ A recorded `depends_on` is what starts this stage on this item again when the ot
 
 ## Decide
 
-A dependency is blocking when this item cannot be built or judged before the other has landed: it uses what the other adds, or changes what the other replaces. It is not blocking when this item would only be better, tidier or easier after it. Waiting costs days, so when the item can be built today on the code as it is, it does not wait.
+A dependency is blocking when this item cannot be built or judged before the other has landed: it uses what the other adds, or changes what the other replaces. It is not blocking when this item would only be better, tidier or easier after it. Waiting costs days, so when the item can be built today on the code as it is, it does not wait. An item whose text asks to be built after another often names an order its author would like. Judge from the code whether it blocks.
 
-- **A blocking dependency on another member of its work order, or one its order states**: check the other item. Landed: it does not wait. Still on its way: record `depends_on` and wait. Ended without landing (dropped, sent back to shaping, judged as not to be built, split, a plan that stopped), or never ordered at all: nothing will land it, so never wait on it silently. Leave an ask. Say in the context how the other item ended. Recommend an option only when the code tells you whether this item can be built without it.
-- **A blocking dependency on an item outside its work order that no order states**: do not record it and do not wait on it. Name it in `would_wait`.
+- **A blocking dependency**: check the other item, whether or not it is in this item's work order.
+  - Landed: this item does not wait for it.
+  - Still on its way in the factory: record `depends_on` and wait. First read whether that item already waits on this one, and read it once more after you recorded the link, since both can be linked at the same time. When each waits on the other, neither ever starts: end your link and leave an ask that says what each needs from the other.
+  - Ended without landing (dropped, sent back to shaping, judged as not to be built, split, a plan that stopped), or never ordered at all: nothing here will land it, so never wait on it silently. An item without an `order` run was never ordered. That includes a pull request the factory only reviews (its runs are `inspect`): the factory does not see its merge, so an item that waited on it would never go on. Leave an ask. Say in the context how the other item ended, or that nobody ordered it and what would land it. Recommend an option only when the code tells you whether this item can be built without it.
 - **A dependency that is not blocking**: name it in `links` and record nothing.
 - **The same work as another item, or a part of one**: say what each covers. Inside the work order, record `duplicate_of` or `part_of`. Which of two overlapping items stays is the maintainers' call: leave an ask, and say in its context what each option means for the two items.
 
 When an operator's decision is among those above, carry it out: after `start-anyway`, end the `depends_on` links to what it waited on and place it; after `wait`, keep waiting; after `drop`, end `dropped`.
 
-## Members that would change the same files
-
-Members of one work order are built side by side, and two that change the same files conflict: the one that lands second has to be brought up to date, once for each sibling that lands before it. Built one after the other, the second is built on top of the first and does not conflict.
-
-For each other member of the work order, judge whether its change and this item's would change the same files. Read the member: `archon workflow runs --item <key> --json` lists its runs, and its order's result holds its text; its plan, when it has one, says what it changes. Read the code this item would change. Name a member only when both would change the same file, not when they are merely in the same area.
-
-Of two such members, the one whose key sorts first as plain text is built first, so two members never wait on each other. Name in `would_follow` each such member whose key sorts before this item's key, with the files and why. A member whose key sorts after this one's is not named here; it names this one.
-
-The project's `same_files` setting is `$INPUTS.same_files`.
-
-With `parallel`, this is a shadow. It is recorded to be compared with the conflicts that then happen, and nothing acts on it: do not record a link for it, do not wait on it, and do not let it change your outcome.
-
-With `in_order`, this item waits for each member in `would_follow` that is still on its way: record `depends_on` to it, put it in `waits_on` and end `waiting`. This wait only saves a conflict, so it is weaker than a blocking dependency:
-
-- Do not wait on a member that needs this item first: one with an active `depends_on` link to it, straight or through other items, or whose own text says it builds on what this item adds. Two items that wait on each other never start.
-- When that member landed, or ended without landing, or was never ordered, end your link to it and go on. Leave no ask: this item can be built without it.
-- After an operator's `start-anyway`, do not wait on it again.
-
 ## End in one outcome
 
 - **place**: it can be built now. Plan starts. It leaves no ask: an item with a decision still open is `waiting` or `fold`, and goes on when the answer is in.
-- **waiting**: it holds a recorded `depends_on` to each item in `waits_on`, and each is still on its way. With `same_files` set to `in_order` that includes the members it follows. With an open ask about one that will not land, it is `waiting` too.
+- **waiting**: it holds a recorded `depends_on` to each item in `waits_on`, and each is still on its way. With an open ask about one that will not land, it is `waiting` too.
 - **fold**: it overlaps another item or is a part of one, and should not be planned as it is. Leave the ask.
 - **dropped**: an operator dropped it.
 - **none**: you were started because `$INPUTS.ended` ended, and this item was not waiting: its last run of this stage did not end `waiting`. Change nothing.

@@ -128,9 +128,8 @@ nodes:
               key: { type: string }
               behind: { type: integer, description: 'How many of its land runs ended behind.' }
               behind_after: { type: array, items: { type: string }, description: 'Keys of the other members whose landing put it behind.' }
-              would_follow: { type: array, items: { type: string }, description: 'Keys its last link run named in would_follow.' }
               why: { type: string, description: 'Why it landed where it did, in one sentence.' }
-            required: [key, behind, behind_after, would_follow, why]
+            required: [key, behind, behind_after, why]
         base: { type: string, description: 'The project''s base branch, as you found it. Empty when no shared branch was named.' }
         change: { type: string, description: 'The address of the change that proposes the shared branch against the base branch, opened now or found open. Empty when there is nothing to propose or it could not be opened.' }
         title: { type: string, description: 'The title you proposed it with. Empty when you proposed nothing.' }
@@ -148,7 +147,7 @@ nodes:
     mutates_checkout: false
     with:
       read: $read.output
-      report: $report.output
+      report: { from: $report.output, if_skipped: "" }
     script: |
       import { emit, input, notice } from 'archon:script';
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -174,19 +173,14 @@ nodes:
           const line = `Work order ${read.key}: ${summary}`.replace(/\s+/g, ' ');
           notice(line.length > 300 ? `${line.slice(0, 299)}…` : line, { stage: 'order-done', outcome });
         } catch { /* the result says it too */ }
-      // The conflicts the order had, set beside the link stage's shadow: a pair of members
-      // that conflicted is one the shadow named when either names the other in `would_follow`.
+      // The conflicts between the order's own members.
       const sequence = Array.isArray(said?.sequence) ? said.sequence : [];
-      const pairs = (field: string) => new Set(sequence.flatMap((m: any) =>
-        (m[field] ?? []).map((other: any) => [String(m.key), String(other)].sort().join(' '))));
-      const conflicted = pairs('behind_after');
-      const named = pairs('would_follow');
+      const conflicted = new Set(sequence.flatMap((m: any) =>
+        (m.behind_after ?? []).map((other: any) => [String(m.key), String(other)].sort().join(' '))));
       const count = (name: string, value: number) => ({ name, unit: 'pairs', subject: read.key || null, kind: 'count', value });
       const metrics = said ? [
         { ...count('sf.order_behind_rounds', sequence.reduce((sum: number, m: any) => sum + (Number(m.behind) || 0), 0)), unit: 'rounds' },
         count('sf.order_conflict_pairs', conflicted.size),
-        count('sf.order_conflict_pairs_named', [...conflicted].filter(pair => named.has(pair)).length),
-        count('sf.order_named_pairs', named.size),
       ] : [];
       emit({
         outcome,
@@ -210,7 +204,7 @@ nodes:
         report: { type: string, description: 'The work order as reported. The land gate reads it as the item.' }
         members: { type: array }
         left_open: { type: array }
-        sequence: { type: array, description: 'The members that landed, first landed first: how often each fell behind, after which members, what the link shadow would have built it after, and why it landed where it did.' }
+        sequence: { type: array, description: 'The members that landed, first landed first: how often each fell behind, after which members, and why it landed where it did.' }
         change: { type: string, description: 'Where the shared branch is proposed against the base branch. Empty unless proposed.' }
         land_on: { type: string, description: 'The branch that change lands on: the project''s base branch.' }
         title: { type: string }

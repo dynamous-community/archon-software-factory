@@ -28,7 +28,8 @@
 // prompt. The gate's last step counts the commits as `sf.landgate_unchecked_commits`.
 import { execFileSync } from 'node:child_process';
 import { emit, input, item, runId } from 'archon:script';
-import { ownDiffers } from '../own-diff.ts';
+import { landingTip } from '../fetched.ts';
+import { type Commit, commitsSince, ownDiffers } from '../own-diff.ts';
 
 const git = (...args: string[]) =>
   execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -75,28 +76,23 @@ const writers = runs
   .filter(run => ours(run) && approval && before(run) && run.startedAt > approval.startedAt && commitOf(run))
   .sort((a, b) => (a.completedAt ?? a.startedAt).localeCompare(b.completedAt ?? b.startedAt));
 const onto = `origin/${input('onto').trim()}`;
+const tip = landingTip(input('onto').trim());
 
-const kinds = (sha: string, parents: string[]) => {
-  const writer = writers.find(run => contains(sha, commitOf(run)!));
-  const by = writer ? `${writer.pack?.workflow ?? writer.workflow} after ${startedBy(writer)}` : 'no run of the item';
-  const merged = parents.slice(1);
-  if (merged.length && merged.every(p => contains(p, onto))) return { kind: 'base-merge', by };
-  if (writer?.pack?.workflow === 'stage-build' && startedBy(writer) === 'stage-host:return') return { kind: 'host-fix', by };
-  return { kind: 'other', by };
+const written = (commit: Commit) => {
+  const writer = writers.find(run => contains(commit.sha, commitOf(run)!));
+  // Catch-up writes nothing: a commit it has first is one it took in from the host.
+  const by = writer && writer.pack?.workflow !== 'catchup' ? `${writer.pack?.workflow ?? writer.workflow} after ${startedBy(writer)}` : 'no run of the item';
+  const hostFix = commit.kind === 'other' && writer?.pack?.workflow === 'stage-build' && startedBy(writer) === 'stage-host:return';
+  return { ...commit, kind: hostFix ? 'host-fix' : commit.kind, by };
 };
 
-const rewritten = approved ? !contains(approved, head) : false;
-const commits = approved && approved !== head && !rewritten
-  ? (tryGit('rev-list', '--reverse', '--first-parent', '--parents', `${approved}..${head}`) ?? '')
-      .split('\n').filter(Boolean).map(line => {
-        const [sha, ...parents] = line.split(' ');
-        return { sha, subject: tryGit('log', '-1', '--format=%s', sha) ?? '', ...kinds(sha, parents) };
-      })
-  : [];
+const since = approved ? commitsSince(approved, head, tip) : [];
+const rewritten = since === null;
+const commits = (since ?? []).map(written);
 
 const outcome = !approval ? 'none' : !approved ? 'unrecorded' : rewritten || commits.length ? 'moved' : 'same';
 // Whether the change itself is the one the checks approved, when only commits came on top.
-const ownDiff = outcome === 'moved' && !rewritten ? ownDiffers(approved!, head, onto) : null;
+const ownDiff = outcome === 'moved' && !rewritten ? ownDiffers(approved!, head, tip) : null;
 const ownUnchanged = ownDiff !== null && 'files' in ownDiff && ownDiff.files.length === 0;
 const ownDiffer = ownDiff !== null && 'files' in ownDiff ? ownDiff.files : [];
 const ownDropped = ownDiff !== null && 'dropped' in ownDiff ? ownDiff.dropped : [];
@@ -108,10 +104,10 @@ const text = outcome === 'none'
   : outcome === 'same'
   ? `${at} It is the commit the last check that approved the change read (run ${approval!.id}).`
   : rewritten
-  ? `${at} The last check that approved the change (run ${approval!.id}) read ${short(approved)}, which the head no longer contains: the branch was rewritten, and no check read what it holds now.`
+  ? `${at} The last check that approved the change (run ${approval!.id}) read ${short(approved)}, which the head no longer contains: it was never pushed, or the branch was rewritten. No check read what the head holds now.`
   : [
       `${at} The last check that approved the change (run ${approval!.id}) read ${short(approved)}. ${commits.length} commit(s) since then, which no check read:`,
-      ...commits.map(c => `- ${short(c.sha)} ${c.kind}: ${c.subject} (written by ${c.by})`),
+      ...commits.map(c => `- ${short(c.sha)} ${c.kind}: ${c.subject} (by ${c.author}, written by ${c.by})`),
       ownUnchanged
         ? `The change's own lines against ${onto} are the same at the head as at ${short(approved)}${ownDropped.length ? `, but for ${ownDropped.join(', ')}, which it no longer touches and which hold ${onto}'s version` : ''}: the commits since only brought the landing branch in, so our checks read everything this change does.`
         : ownDiff && 'error' in ownDiff

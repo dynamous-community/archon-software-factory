@@ -295,7 +295,7 @@ nodes:
     mutates_checkout: false
     with:
       read: $read.output
-      judge: $judge.output
+      judge: { from: $judge.output, if_skipped: "" }
     script: |
       import { artifactsDir, emit, input } from 'archon:script';
       import { readFileSync, writeFileSync } from 'node:fs';
@@ -422,9 +422,9 @@ nodes:
     mutates_checkout: false
     with:
       given: $given.output
-      read: $read.output
-      facts: $facts.output
-      pick: $pick.output
+      read: { from: $read.output, if_skipped: "" }
+      facts: { from: $facts.output, if_skipped: "" }
+      pick: { from: $pick.output, if_skipped: "" }
       drain_size: $INPUTS.drain_size
     script: |
       import { emit, forge, input, item, linkItem, notice } from 'archon:script';

@@ -25,7 +25,7 @@ Leave one ask. Its question is what should happen to this change now. Its contex
 - drop: the change is closed without merging. Right when the item is no longer worth this change.
 - reshape: the change is closed, its branch kept, and the item is shaped again with the operator. Right when what is open is what the item should be, not how it was built.
 
-When the latest decision on this item is a `one-more-round` from this stage, or the latest earlier round of the check stage ended `narrowed` (it took one narrowed round itself), that round did not settle it, because only a real defect returns the change after one. Say so in the first sentence of the context, name the defect, and recommend another round only when you can say why it would settle what that one did not.
+When the latest decision on this item is a `one-more-round` from this stage, or the latest earlier round of this stage ended `narrowed` (it took one narrowed round itself), that round did not settle it, because only a real defect returns the change after one. Say so in the first sentence of the context, name the defect, and recommend another round only when you can say why it would settle what that one did not.
 
 To choose between another round and a replan, answer two questions from what the checks reported:
 
@@ -44,4 +44,4 @@ $INPUTS.sizes
 
 Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
 
-Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. Write the ask whatever you answer there: when the check stage takes the narrowed round instead, the ask is not raised.
+Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. Write the ask whatever you answer there: when the stage takes the narrowed round instead, the ask is not raised.

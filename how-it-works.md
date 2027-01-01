@@ -3,19 +3,19 @@ groups:
   - name: Intake
     blurb: Order, triage, split and link, and draining the backlog
     kind: intake
-    stages: [drain, order, triage, split, link, complexity, cut-review]
+    stages: [drain, order, triage, split, link, complexity]
   - name: Plan and build
     blurb: Plan, then build
     kind: build
-    stages: [plan, stage-build]
+    stages: [plan, plan-review, stage-build]
   - name: Checks
     blurb: Checks, CI and PR reviews, catching up, and reviewing others' PRs
     kind: check
-    stages: [stage-check, stage-host, catchup, inspect]
+    stages: [stage-check, stage-host, full-run, catchup, inspect]
   - name: Landing
     blurb: Gate, merge, and what follows the merge
     kind: merge
-    stages: [landgate, land, landed, remaining, discoveries, close, order-done]
+    stages: [landgate, land-order, land, landed, remaining, discoveries, close, order-done]
 words:
   round: check round
   rounds: check rounds
@@ -74,7 +74,7 @@ Build writes the change in its own checkout and opens a draft pull request. What
 
 ## Checks
 
-Three checks read every change; a later round reads only what changed since the last, and a round that changed only tests or only docs runs only the check that reads them. The verdict approves it, sends it back to the same builder with what they found, or sends it back to Plan when it needs a different approach. A project can set `review_bar: critical` for a faster first result: then only a critical finding sends a change back, and the rest is reported and filed. After three rounds it asks you, unless one more narrowed round of small fixes it can name settles it; it takes that round once by itself.
+Three checks read every change; a later round reads only what changed since the last, and a round that changed only tests or only docs runs only the check that reads them. The verdict approves it, sends it back to the same builder with what they found, or sends it back to Plan when it needs a different approach. After three rounds it asks you, unless one more narrowed round of small fixes it can name settles it; it takes that round once by itself.
 
 - **Review.** Reads the code.
 - **Tests.** Judges the tests the change adds.
@@ -83,12 +83,14 @@ Three checks read every change; a later round reads only what changed since the 
 
 ## CI and reviews
 
-The host round reads what the project's own CI and the reviewers on the pull request say, and sends what must change back to the builder.
+The host round reads what the project's own CI and the reviewers on the pull request say, and sends what must change back to the builder. When the project has a full test run of its own, and its host policy says this change needs it, the change goes to that run once CI and the reviews passed.
+
+One full run goes at a time, and it tests changes together. While it goes, the changes that become ready gather. When it ends, all of them, up to a number the project sets, go into the next one, merged into the landing branch as it is then. When none goes, a change goes at once, also alone. After a green run each change goes on to its own land gate. When one of them is declined there, the others still land, although they were only tested together with it: each had its own checks green alone. After a red one each change reads the failure against its own code: the one that caused it goes back to its builder, and the others go into the next run. A run that no change in it caused to fail, such as one a flaky job turned red, is repeated once by itself; after that you are asked. A change that was in two red runs it did not cause is tested alone after that.
 
 ## Landing
 
-- **Land gate.** Never asks about a change that is already merged; that one goes straight on as landed. Otherwise asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking. A change you already answered `land` on, which came back with nothing new but merges of its landing branch, lands on that answer without a second ask.
-- **Land.** While the landing branch is red, lands only its repair: any other change waits until the branch is green. Then checks the tree the change would land, merged into its landing branch as it is now, with the command the land policy names; then merges the change into its landing branch: the project's base branch, or the branch its work order names.
+- **Land gate.** Never asks about a change that is already merged; that one goes straight on as landed. Otherwise asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking. A change you already answered `land` on, which came back with nothing new but merges of its landing branch, lands on that answer without a second ask. A pull request that holds commits nobody approved is always asked about. When changes would conflict, it proposes which land first; `land` accepts that order.
+- **Land.** Lands only the commit that was approved, or one that differs from it only by merges of the landing branch. While the landing branch is red, lands only its repair: any other change waits until the branch is green. Then checks the tree the change would land, merged into its landing branch as it is now, with the command the land policy names; then merges the change into its landing branch: the project's base branch, or the branch its work order names.
 - **Landed check.** Looks at the branch after the landing, waits for CI still running there, and starts a fix when the change broke it. When the branch is red and the failure is not the change's, it opens one repair for the branch, as an issue the factory builds first.
 - **Work left.** When the issue the item came from is still open after the landing, because the change only referred to it, plans the next change the plan or your rulings named, or asks you what happens to what remains.
 - **Discoveries.** What the agents noticed along the way becomes new work.

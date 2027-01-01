@@ -38,9 +38,11 @@
     "stage-build": "stage-build/stage-build.yaml",
     "stage-check": "stage-check/stage-check.yaml",
     "stage-host": "stage-host/stage-host.yaml",
+    "full-run": "full-run/full-run.yaml",
     "report": "report/report.yaml",
     "complexity": "complexity/complexity.yaml",
-    "cut-review": "cut-review/cut-review.yaml",
+    "plan-review": "plan-review/plan-review.yaml",
+    "land-order": "land-order/land-order.yaml",
     "eval-round": "eval-round/eval-round.yaml",
     "eval-review": "eval-review/eval-review.yaml",
     "eval-review-case": "eval-review-case/eval-review-case.yaml"

@@ -55,9 +55,10 @@ inputs:
     file: true
     default: ""
     description: >-
-      Path to the project's own host policy, a document that says which checks a
-      proposed change needs that the host does not start on its own, and how to
-      start them. Relative to the project, or absolute. Empty means the project has none.
+      Path to the project's own host policy, a document that says how to read what the
+      host says about a proposed change, and which changes need the run that
+      `full_run_command` starts. Relative to the project, or absolute. Empty means the
+      project has none.
   admit_policy:
     section: Policies
     file: true
@@ -88,28 +89,6 @@ inputs:
       change the policy lets land starts the land stage with no ask. In both, an
       operator's earlier answer `land` that still covers the change is carried out
       once without a second ask (the README's "A ruling is not asked again").
-  review_bar:
-    type: enum
-    values: [full, critical]
-    default: full
-    description: >-
-      Which findings send a change back to its builder. `full` (the default): every finding.
-      `critical`: only one where the item's outcome does not work or does not arrive,
-      something people use today breaks, or data, access or a secret is at risk. Everything
-      else is still reported on the change, at the top, and filed as follow-up work once it
-      lands. For a trial or a prototype where a first result matters more than a complete one.
-      In both, each finding says how severe it is, and the metric `sf.round_only_normal`
-      counts the rounds `critical` would have let through.
-  same_files:
-    type: enum
-    values: [parallel, in_order]
-    default: parallel
-    description: >-
-      How members of one work order that would change the same files are built. `parallel`
-      (the default): side by side; the one that lands second is brought up to date. `in_order`:
-      one after the other, so the second is built on the first. That avoids conflicts and
-      costs waiting, also while the first waits on you. Worth it where many changes meet in the
-      same few files.
   shadows:
     type: enum
     values: ["off", "on"]
@@ -117,11 +96,11 @@ inputs:
     description: >-
       Whether the factory runs its shadows: judgments and workflows that run beside the
       factory and record what they would have done, to test behaviour before it is turned on
-      (split's cut
-      review, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
+      (the plan
+      review, the landing order, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
       workflows before you build or extend your factory. `off` (the default) skips them and
       their cost; the factory works the same. Judgments that are only an extra field on a stage that runs
-      anyway (the land gate's verdict, link's would_wait and would_follow) are always recorded.
+      anyway (the land gate's verdict) are always recorded.
   drain_policy:
     section: Policies
     file: true
@@ -178,6 +157,22 @@ inputs:
       combined-tree check and the project has no host, or its host reports no checks at
       the change's head. Empty means none is declared: with no host the land stage then
       uses the check the maintainers use and says which; on a host with no checks nothing lands.
+  full_run_command:
+    default: ""
+    description: >-
+      The command that starts the project's full test run, for example
+      `gh workflow run full.yml --ref "$FULL_RUN_BRANCH"`. When our checks approved a change
+      and an agent judged by the host policy that it needs the run, a script merges it into
+      the landing branch, together with the other changes that wait for a run, pushes that as
+      a branch of its own and runs this command once, with `FULL_RUN_BRANCH` (that branch) and
+      `FULL_RUN_HEAD` (its commit) set. Its last line of output must be the address of the
+      run it started, and the run's checks must appear at that commit. Empty means the
+      factory starts no run.
+  full_run_size:
+    default: "5"
+    description: >-
+      How many finished changes one full test run may test together. A whole number; `1`
+      tests every change alone. One run goes at a time whatever the number is.
   attend_policy:
     section: Policies
     file: true
@@ -262,7 +257,7 @@ bindings:
     item: { field: subject.number, prefix: pr- }
     inputs:
       number: { event: subject.number }
-  # The backlog drain, fire-only: `archon trigger fire --config <this file> --input key=drain-<date>`.
+  # The backlog drain, fire-only: `archon trigger fire --binding <this file> --input key=drain-<date>`.
   # Each drain runs on its own item, so give each a new key. A timer cannot start it,
   # because a tick is about no item and the drain's asks need one: fire it by hand, or
   # from the operator's own scheduler with a dated key. `overlap: skip`: one drain at a time.
@@ -627,6 +622,19 @@ bindings:
       item: { input: item }
       plan: { result: "" }
       answers: { item: answers }
+  # The plan-review shadow, since 2026-12-31: beside the build, a second agent says what the
+  # reviewers will send back. It observes, so nothing waits for it.
+  plan-review-after-plan:
+    workflow: plan-review
+    resource: plan-review
+    capacity: 2
+    overlap: queue
+    run_ended:
+      workflow: plan
+      outcome: planned
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
   stage-check-after-build:
     workflow: stage-check
     resource: stage-check
@@ -711,6 +719,23 @@ bindings:
       change: { result: /change }
       returned: { result: /returned }
       next: host
+  # The host rounds are used up and the host stage took one narrowed round itself, as the
+  # check stage does (`stage-build-after-check-narrowed`).
+  stage-build-after-host-narrowed:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: narrowed
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned: { result: /returned }
+      next: host
   # A host round that found the change conflicting with its target, so CI cannot run, sends
   # it to its builder to be brought up to date and back to the host round. No start limit:
   # the landing branch moved, the change did not fail, so this costs no round.
@@ -740,6 +765,91 @@ bindings:
     run_ended:
       workflow: stage-host
       outcome: regenerate
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned: { result: /returned }
+      next: host
+  # The project's full test run, for a change the host has nothing against. `capacity: 1` is what
+  # keeps two starts from forming two runs. The stage merges every change that waits into one
+  # test branch and starts the run on it, and leaves one of two waits on the checks there.
+  full-run-after-host:
+    workflow: full-run
+    resource: full-run
+    capacity: 1
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: full_run
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # `turn`: a run without this change has finished, so the changes that wait go into the next.
+  full-run-after-full-run:
+    workflow: full-run
+    resource: full-run
+    capacity: 1
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: full-run, wait: turn, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      woken: { wait: true }
+      change: { input: change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # `tested`: the run this change is in has finished, and the host round reads it.
+  stage-host-after-full-run:
+    workflow: stage-host
+    resource: stage-host
+    capacity: 5
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: full-run, wait: tested, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { input: change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # No run could be started for it, also because its pull request is closed or merged by now: the
+  # host round says so on its result, and the land gate asks, or finds it merged.
+  stage-host-after-full-run-not-started:
+    workflow: stage-host
+    resource: stage-host
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: full-run
+      outcome: not_started
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { result: /change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  # It conflicts with the landing branch, so it cannot be tested there. No start limit, as for a
+  # host round that finds the same: the landing branch moved, the change did not fail.
+  stage-build-after-full-run-behind:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: full-run
+      outcome: behind
       checkout: ended-run
     inputs:
       item: { input: item }
@@ -813,6 +923,20 @@ bindings:
       answers: { item: answers }
       change: { result: /change }
       delivered: { result: "" }
+  # The landing-order shadow, since 2026-12-31: beside the land gate, an agent looks at every
+  # open change and records how all of them would land with the least rework. It observes, so
+  # nothing waits for it.
+  land-order-after-stage-host:
+    workflow: land-order
+    resource: land-order
+    capacity: 2
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: ready
+    inputs:
+      item: { input: item }
+      change: { result: /change }
   # One landing at a time: the second change is read against a branch that has the first.
   land-after-landgate:
     workflow: land
@@ -996,8 +1120,8 @@ bindings:
       change: { input: change }
   # The land stage found the change's checks still running and left a wait on them; when they
   # settle, the same stage starts again in the same checkout and reads them.
-  # The land stage found its landing branch red and left a wait on the branch; the first time
-  # the branch's head settles green, the same stage starts again in the same checkout.
+  # The land stage found its landing branch red and left a wait on the branch; once the newest
+  # finished commit since the red one is green, the same stage starts again in the same checkout.
   land-after-branch-green:
     workflow: land
     resource: land
@@ -1041,10 +1165,13 @@ bindings:
       item: { input: item }
       change: { input: change }
   # A land run that ends `stop` or `ask` leaves an ask with the same three options.
-  # The landing branch moved after the combined tree was checked, so the merge node merged
-  # nothing. The engine refuses a binding that starts the workflow whose end fires it, so the
-  # change goes the short way back: catch-up finds it unchanged and green, and starts the land
-  # stage, which checks the tree on the new base.
+  # The landing branch moved after the combined tree was checked, or the change on the host is
+  # not at the approved commit, so nothing was merged. The engine refuses a binding that starts
+  # the workflow whose end fires it, so the change goes to catch-up: when it is still what was
+  # approved and green, that starts the land stage, which checks the tree on the new base.
+  # Otherwise it goes the long way, and the gate asks about what was never approved.
+  # `later`: the operator accepted that others land first. The land stage put a hold on the
+  # item until they have merged, and that hold keeps this start back.
   catchup-after-land-moved:
     workflow: catchup
     resource: stage-host
@@ -1052,7 +1179,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: land
-      outcome: moved
+      outcome: [moved, later]
       checkout: ended-run
     inputs:
       item: { input: item }
@@ -1247,8 +1374,8 @@ bindings:
   # (`returns.options`), and the one chosen decides what starts: `send-back` the builder
   # with the answer, then the checks; `one-more-round` (check and host asks) the builder
   # with what was returned, then one more check round or host read; `replan` planning;
-  # `take-as-is` the next stage with the change as it is, which is the host round after a
-  # build or check ask and the land gate after a host ask; `drop` and `reshape` the close
+  # `take-as-is` the next stage with the change as it is, which is the checks after a build
+  # ask, the host round after a check ask and the land gate after a host ask; `drop` and `reshape` the close
   # step, which closes the change without merging or leaves it open as a draft, with the
   # operator's answer written on it. A start an operator's answer causes counts under no
   # limit, so it is never refused.
@@ -1269,9 +1396,11 @@ bindings:
       change: { result: /change }
       returned: { result: /returned }
       answers: { item: answers }
-  stage-host-after-build-as-is:
-    workflow: stage-host
-    resource: stage-host
+  # A builder can ask before any check has read the change, so approving its question never
+  # skips them.
+  stage-check-after-build-as-is:
+    workflow: stage-check
+    resource: stage-check
     capacity: 5
     overlap: queue
     asks_settled:
@@ -1281,8 +1410,11 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      change: { result: /change }
       answers: { item: answers }
+      change: { result: /change }
+      returned_before: { result: /returned }
+      builder_reply: { result: /reply }
+      description: { result: /description }
   plan-after-stage-build-replan:
     workflow: plan
     resource: plan
@@ -1492,18 +1624,5 @@ bindings:
     run_ended:
       workflow: triage
       outcome: [build, narrow]
-    inputs:
-      item: { input: item }
-  # The cut-review shadow, since 2026-12-05: a second agent reads each split's cut against
-  # the split rule and records a verdict per member. It runs as its own observing workflow,
-  # like complexity, so a failure in it can never fail the split or change what it started.
-  cut-review-after-split:
-    workflow: cut-review
-    resource: cut-review
-    capacity: 2
-    overlap: skip
-    run_ended:
-      workflow: split
-      outcome: [whole, whole_ask, split, split_ask, waiting]
     inputs:
       item: { input: item }

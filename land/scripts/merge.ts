@@ -8,7 +8,8 @@
 // whether the merge went onto the checked base: `onto_checked` records it.
 //
 // Inputs: `change`, where the change is proposed; `combined`, the combined node's result;
-// `decided`, the land agent's result, with the merge `method`.
+// `decided`, the land agent's result, with the merge `method` and, in `wait_at`, the commit of a
+// run the operator's answer named.
 // Outcomes: `landed` (with the landed commit); `waiting`, the change was a draft and was taken
 // out of draft, so its checks run first (a host that starts none has nothing to wait for: the
 // change then merges on the combined tree that passed); `moved`, the landing branch moved past the
@@ -24,6 +25,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { emit, forge, ForgeError, HostCommandError, input } from 'archon:script';
 import { checksOnceStarted, started } from '../../.shared/branch-checks.ts';
+import { elsewhere } from '../../.shared/checks-wait.ts';
 
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const change = input('change').trim();
@@ -42,6 +44,12 @@ function land() {
   if (combined.result !== 'passed' && combined.result !== 'skipped')
     return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
       said: `Nothing was merged: the combined-tree check ended \`${combined.result ?? 'unread'}\`, and a change merges only when it passed or the host has checks at its head.` };
+  // The operator's answer named a run at another commit: it counts only when that holds the change.
+  const proof = String(decided.wait_at ?? '').trim();
+  const not = proof ? elsewhere(proof, head) : '';
+  if (not)
+    return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
+      said: `Nothing was merged: the condition in the operator's answer was read at another commit. ${not}` };
   // Only a checked tree pins the base: with no combined-tree command there is nothing to pin.
   const checked = combined.result === 'passed';
   const where = forge('resolve', { remote: change, web: true });

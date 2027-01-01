@@ -35,7 +35,7 @@ const archon = (args: string[], env: Record<string, string> = {}) => {
 };
 const json = (text: string) => JSON.parse(text.slice(text.indexOf('{')));
 const valueOf = (runId: string) => {
-  try { return json(archon(['workflow', 'get', runId, '--json'])).terminal_record?.returns?.value ?? null; } catch { return null; }
+  try { return json(archon(['workflow', 'result', runId, '--project-of', runId, '--json'])).result?.value ?? null; } catch { return null; }
 };
 
 // The issues open on the date: created before it, and open now or closed on or after it.
@@ -116,7 +116,7 @@ if (argv.includes('--run')) {
   archon(['workflow', 'wait', id, '--json'], { ARCHON_HOME: home });
   const got = json(archon(['workflow', 'get', id, '--json'], { ARCHON_HOME: home }));
   if (got.status !== 'completed') throw new Error(`The drain run ${id} ended ${got.status}; its log is under ${join(home, 'logs')}.`);
-  writeFileSync(resultFile, JSON.stringify({ run: id, usd: got.usage?.totals?.usd ?? null, value: got.terminal_record?.returns?.value ?? null }, null, 1));
+  writeFileSync(resultFile, JSON.stringify({ run: id, usd: got.spend.usd, value: got.result.value ?? null }, null, 1));
 }
 if (!existsSync(resultFile)) process.exit(0);
 

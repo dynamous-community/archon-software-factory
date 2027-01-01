@@ -23,11 +23,9 @@ properties:
         required: [option, why]
     required: [question, context, recommendation]
   same_kind: { type: string, description: 'Whether what is left is the same kind of finding the earlier round returned, and how you know. Say so plainly when you cannot tell.' }
-  # Whether one narrowed round settles what is left without asking. In stage-check, with
-  # `narrowed-round` the end node takes that round in place of the ask, once since the item
-  # was last planned (a shadow there from 2026-11-30 to 2026-12-09). In stage-host it is
-  # still a shadow: recorded, nothing acts on it. The ask does not show it. The criteria
-  # are in .shared/last-round.md.
+  # Whether one narrowed round settles what is left without asking. With `narrowed-round` the
+  # end node takes that round in place of the ask, once in each stage since the item was last
+  # planned. The ask does not show it. The criteria are in .shared/last-round.md.
   last_round:
     type: object
     additionalProperties: false
