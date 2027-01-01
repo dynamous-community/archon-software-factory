@@ -23,11 +23,12 @@ inputs:
     default: ""
     description: The pack setting of the same name.
 
-# A review of someone else's change ends with its verdict, whatever it is.
+# A review of someone else's change ends with its verdict, whatever it is. It asks nobody, so a
+# review by hand needs no item; on an item, `land-outside` starts after it and asks.
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it.
 observes: true
-returns: { node: verdict, outcome: outcome }
+returns: { node: end, outcome: outcome }
 
 display:
   label: Inspect
@@ -208,3 +209,26 @@ nodes:
       verdict: $verdict.output
       item_lines: $review.output.item_lines
       head: $read.output.head
+
+  # The verdict, with what was reviewed: a label start gives only a number, and what follows
+  # has to name the commit the verdict is about.
+  - id: end
+    display: { label: Hands on the verdict }
+    depends_on: [read, verdict]
+    runtime: bun
+    mutates_checkout: false
+    with:
+      read: $read.output
+      verdict: $verdict.output
+    script: |
+      import { emit, input } from 'archon:script';
+      const { change, head } = JSON.parse(input('read'));
+      emit({ ...JSON.parse(input('verdict')), change, head });
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [approve, return, replan, ask] }
+        summary: { type: string }
+        change: { type: string }
+        head: { type: string, description: The commit that was reviewed. }
+      required: [outcome, summary, change, head]

@@ -25,6 +25,7 @@
     "discoveries": "discoveries/discoveries.yaml",
     "catchup": "catchup/catchup.yaml",
     "land": "land/land.yaml",
+    "land-outside": "land-outside/land-outside.yaml",
     "landed": "landed/landed.yaml",
     "remaining": "remaining/remaining.yaml",
     "landgate": "landgate/landgate.yaml",

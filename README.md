@@ -426,7 +426,7 @@ Everything in this section has a working default. Change a setting when its "cha
 | `@simplifier` | The simplify check: what the change could do without. Runs in `inspect` only | `large` |
 | `@verdict` | Merging the three check reports into one verdict | `medium` |
 | `@host` | Reading what the host's own checks and reviews say | `large` |
-| `@lander` | The land stage | `medium` |
+| `@lander` | The land stage, and the landing of a pull request from outside | `medium` |
 | `@reporter` | Writing the report on the pull request, and the report of a work order that is done | `medium` |
 | `@manager` | The discoveries drain, and the backlog drain's choice of what to take now | `large` |
 
@@ -509,12 +509,12 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `test_policy` | What maintainers hold tests to | Plan, build, test check, `inspect` |
 | `product_policy` | What the project is for, who uses it and how it wants to feel | Product review |
 | `host_policy` | How to read what the host says about a change, and which changes need the [full test run](#a-full-test-run-before-landing) | Host round |
-| `land_policy` | Which ready changes may land without an ask, how a change is merged, what must hold after | Land gate, land, landed check |
+| `land_policy` | Which ready changes may land without an ask, how a change is merged, what must hold after | Land gate, land, `land-outside`, landed check |
 | `discoveries_policy` | What maintainers want filed from what agents notice | Discoveries drain |
 | `admit_policy` | Which items may start without an operator being asked | The backlog drain with `drain: auto`: a pick the policy reserves is asked about, not ordered. No policy reserves every pick. |
 | `drain_policy` | What the backlog drain should take now and what never, or which direction document and open epics say so | The backlog drain |
 | `attend_policy` | What an agent answering asks for the operator may do: which asks are always the operator's, which kinds it may answer alone, the rulings already made | No stage: the agent that runs the factory reads it. Without one, it brings every ask to whoever it runs the factory for |
-| `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when its land policy names no combined-tree check and the project has no host, or its host reports no checks at the change's head |
+| `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage and `land-outside` when the land policy names no combined-tree check and the project has no host, or its host reports no checks at the change's head |
 | `full_run_command` | Not a document: the command that starts the project's [full test run](#a-full-test-run-before-landing) on finished changes | The full-run stage |
 | `full_run_size` | Not a document: how many finished changes one full test run may test together, `5` unless set | The full-run stage |
 | `in_work_label` | Not a document: the label an issue carries while its item is in work | The order stage, and every stage that ends an item |
@@ -563,7 +563,7 @@ Things to know before you rely on it:
 - **The forge plugin must support `workitem.label.added`.** Check it with `archon forge check` as in step 2 of the setup.
 - Each start is an ordinary binding start, so the `order` capacity and the run limit decide when it runs.
 
-**A label on a pull request asks for a review.** The second label rule is for reviews: adding the label `factory-review` to a pull request starts [`inspect`](#review-someone-elses-pull-request) on the item `pr-<number>`, which posts its report on the pull request and changes nothing in it. The same rules hold, including who may start it (`--labellers`): only adding the label counts, once per add; to review a pull request again after its author pushes, remove the label and add it again.
+**A label on a pull request asks for a review.** The second label rule is for reviews: adding the label `factory-review` to a pull request starts [`inspect`](#review-someone-elses-pull-request) on the item `pr-<number>`, which posts its report on the pull request and changes nothing in it. When the review would approve it or has a question, you are [asked whether it may land](#review-someone-elses-pull-request). The same rules hold, including who may start it (`--labellers`): only adding the label counts, once per add; to review a pull request again after its author pushes, remove the label and add it again.
 
 **With webhooks,** a label starts work at once instead of at the next read. Archon's guide says how: [receive GitHub webhooks](https://archon.diy/guides/event-sources/#receive-github-webhooks).
 
@@ -656,11 +656,11 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 
 | Stage | Runs at once |
 |---|---|
-| Order, triage, link, plan, split, land gate, landed check, work-left check | 3 each |
+| Order, triage, link, plan, split, land gate, landed check, work-left check, the question about a pull request from outside | 3 each |
 | Build, check, host round, inspect | 5 each; catchup shares the host round's slots |
 | Discoveries drain, close, order-done, complexity | 2 each |
 | Backlog drain | 1 |
-| Land | 1 |
+| Land, with the landing of a pull request from outside | 1 |
 | Full test run | 1 |
 
 **Change it when** the machine or your provider limits cannot carry the defaults, or when you want a slower factory while you measure it. Leave land at 1: one landing at a time means the second change is read against a branch that already has the first. Leave the full test run at 1 too: two at once would each form a run.
@@ -717,6 +717,15 @@ One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of
 ```bash
 archon workflow run --workflow dynamous-community/archon-software-factory:inspect --project <project> --input change=https://github.com/<owner>/<name>/pull/45
 ```
+
+**What happens after the review.** The report is for the contributor. For you, the `land-outside` stage leaves one ask on the item `pr-<number>` when the review would approve the change or left a question: the reviewed commit, what the review said and where the project's checks stand there. A review that asked for changes leaves none, because it is the contributor's turn. A review by hand, as above, is on no item and leaves no ask; add `--item pr-45` to get one.
+
+- **`land`** merges the pull request at the reviewed commit, on the land stage's one slot, when its checks are green, the landing branch is not red, and the tree the branch would have passes the command your land policy names. When something stands in the way (the contributor pushed since, checks are red or still running, it conflicts, or it fails together with the landing branch), nothing is merged and you are asked again, with what it was and what to do. The command runs the contributor's code on the factory's machine, so read the change before you answer.
+- **`mine`** starts nothing: you merge, close or discuss it yourself.
+
+Nothing from outside lands without that answer, also with `land_gate: policy`, and the factory never pushes to the contributor's branch. The stages that follow our own landings, such as the landed check, do not run after it.
+
+A newer review replaces the question of an earlier one. Two things do not reach the factory by themselves: when someone merges or closes the pull request on GitHub, its question stays open until you answer it (`land` then finds it merged or closed and ends) or withdraw it, and new commits start no new review, so add the label again.
 
 </details>
 
@@ -967,7 +976,7 @@ Two changes that each passed their checks can still break their landing branch t
 
 - **What red is.** The land policy names the checks that must pass on the landing branch after a landing (Archon's names its `Test Suite` push run). The branch is red when those checks failed at its head, counting only the runs that pushes to the branch started: a run dispatched by hand or on a schedule on the same commit does not make the branch red. While the head's checks are still running, the newest older commit where they all finished decides; that older read still counts every run on the commit, a known gap until the forge can read an older commit as the branch's pushes ran it. A run that is still going or was cancelled does not count. A policy that names none never holds anything.
 - **The repair.** When the landed check reads a red branch whose failure is not its own change's (`broken_before`) or whose owner it cannot tell (`unclear`), it opens a repair: an issue labelled `factory-repair` on the project's tracker, with the failing commit, the checks and tests that failed with the lines that show it, and the merges the failing run covered. The item `issue-<n>` gets priority (`archon item priority-set`), and is ordered from that issue, so it goes through triage, plan, build and checks like any other, ahead of ordinary work, and its pull request closes the issue. Its work order asks for the smallest change that makes the branch's checks pass, naming both merges when two clash. A second landed check that reads the same red finds the repair open and opens no other. A break the landed check finds to be its own change's (`broken_here`) is fixed as before, as the item `<key>-fix-<n>`, and that fix counts as a repair too. When opening the repair fails, the landed check leaves its ask, with why.
-- **The hold.** Before it checks or merges anything, the land stage reads the landing branch. While it is red, it lands only a repair: a change ordered from an open `factory-repair` issue, or a `<key>-fix-<n>`. Any other change ends its land run `held`, with a wait on the branch, and gives back its land slot, so the repair lands meanwhile. Once the newest finished commit since the red one is green, also while a newer one still runs, the `land-after-branch-green` wake starts the land stage again in the same checkout, and it goes on as if nothing happened. After a day of red the wait is overdue and attention lists it; it is still met when the branch turns green.
+- **The hold.** Before it checks or merges anything, the land stage reads the landing branch. While it is red, it lands only a repair: a change ordered from an open `factory-repair` issue, or a `<key>-fix-<n>`. Any other change ends its land run `held`, with a wait on the branch, and gives back its land slot, so the repair lands meanwhile. A [pull request from outside](#review-someone-elses-pull-request) does not wait: you are asked again. Once the newest finished commit since the red one is green, also while a newer one still runs, the `land-after-branch-green` wake starts the land stage again in the same checkout, and it goes on as if nothing happened. After a day of red the wait is overdue and attention lists it; it is still met when the branch turns green.
 - **What it does not cover.** A branch that went red with no landing the factory checked (a push by hand, a scheduled run) gets no repair by itself, though landings still wait while it is red: open one by hand with the `factory-repair` label and order it. An open repair issue covers the branch whatever failed, so close one that is stale. `archon workflow runs --item <key>` shows a held land run's wait on the branch.
 
 </details>
@@ -985,7 +994,7 @@ Work through these in order, from the project's checkout.
 3. **The hold is set.** `archon workflow status` says so. Withdraw it with `archon hold withdraw --install`.
 4. **A binding is broken or missing.** `archon trigger check` exits nonzero and names the file. `archon pack graph dynamous-community.archon-software-factory` shows every arrow between stages, whether it is active on this install, and which outcomes start nothing.
 5. **The item waits on another item.** Its last link run ended `waiting`. The item read lists what it depends on under `Links`, and the run's result names it in `waits_on`. See [items that wait](#items-that-wait).
-6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when nothing moves it: its last run failed, was cancelled or abandoned, left asks or waits that all closed with nothing started after them, or ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting` on a signal; a link run that ended `none`; a close step that ended `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. A failed run stays listed longer, also beside an open ask: until a later run on the item completes, or you abandon the failed run or end the item. It is not listed while its resume or restart waits or runs. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped`, a close step that ended `dropped` or `reshape`, and a backlog drain that ended `off`, `proposed`, `nothing`, `order` or `answered`. The stages that only observe an item (`observes: true`: complexity, landed, remaining, inspect, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Nor is a host round, catch-up, land stage or landed check that ended `waiting`: it left a wait on the change's checks, which shows under `Waiting for` and as `overdue_wait` once it is late ([CI waits](#ci-waits)). Read any run's result with `archon workflow get <run-id> --json`.
+6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when nothing moves it: its last run failed, was cancelled or abandoned, left asks or waits that all closed with nothing started after them, or ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting` on a signal; a link run that ended `none`; a close step that ended `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. A failed run stays listed longer, also beside an open ask: until a later run on the item completes, or you abandon the failed run or end the item. It is not listed while its resume or restart waits or runs. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped`, a close step that ended `dropped` or `reshape`, and a backlog drain that ended `off`, `proposed`, `nothing`, `order` or `answered`. The stages that only observe an item (`observes: true`: complexity, landed, remaining, inspect, land-outside, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Nor is a host round, catch-up, land stage or landed check that ended `waiting`: it left a wait on the change's checks, which shows under `Waiting for` and as `overdue_wait` once it is late ([CI waits](#ci-waits)). Read any run's result with `archon workflow get <run-id> --json`.
 7. **Its stage is full.** The item read says what the start waits behind. See [how many items run at once](#how-many-items-run-at-once).
 8. **A start was admitted and nothing runs it.** The item read shows its state as `unowned`. Run it once with `archon start execute <start-id> --host <host-id>`.
 9. **A run on the item lost its process.** One run of a stage works an item at a time, so a dead run holds the item. The item read says when a run's owner is gone and prints `archon workflow resume --run <run-id>` and `archon workflow abandon --run <run-id>`.

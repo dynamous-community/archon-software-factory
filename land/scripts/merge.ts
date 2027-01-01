@@ -3,9 +3,7 @@
 // decision are a window in which the landing branch can move; this re-reads it right before
 // the merge, so a branch that moved is checked again instead of merged onto unchecked.
 //
-// GitHub pins a merge to the change's head but cannot pin it to the base, so the seconds
-// between this read and the merge call stay open. The landed commit's first parent says
-// whether the merge went onto the checked base: `onto_checked` records it.
+// The re-read and the merge are `.shared/merge.ts`.
 //
 // Inputs: `change`, where the change is proposed; `combined`, the combined node's result;
 // `decided`, the land agent's result, with the merge `method` and, in `wait_at`, the commit of a
@@ -21,10 +19,11 @@
 // branch in the same repository, never the landing branch, and only while it still points at
 // the merged head: the push carries that as its lease. A delete that fails is said in the
 // result and never fails the landing. A change closed without merging keeps its branch.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { emit, forge, ForgeError, HostCommandError, input } from 'archon:script';
+import { spawnSync } from 'node:child_process';
+import { emit, forge, input } from 'archon:script';
 import { startsChecks } from '../../.shared/branch-checks.ts';
 import { elsewhere } from '../../.shared/checks-wait.ts';
+import { mergeChecked } from '../../.shared/merge.ts';
 
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const change = input('change').trim();
@@ -49,8 +48,6 @@ function land() {
   if (not)
     return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
       said: `Nothing was merged: the condition in the operator's answer was read at another commit. ${not}` };
-  // Only a checked tree pins the base: with no combined-tree command there is nothing to pin.
-  const checked = combined.result === 'passed';
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') throw new Error(`merge: ${change} names no pull request on the forge`);
   const ref = { repo: where.repo, number: where.subject.number };
@@ -62,41 +59,23 @@ function land() {
   // tree, when that passed the project's own command.
   if (forge('pr.view', { selector: { kind: 'number', ref } })?.pr.is_draft === true) {
     forge('pr.ready', { ref });
-    if (!checked || startsChecks(ref, head))
+    if (combined.result !== 'passed' || startsChecks(ref, head))
       return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
         said: 'The change was cleared to land but was still a draft, so it was taken out of draft. Its checks run now, and the land stage starts again when they settle.' };
   }
-  // Read right before the merge: the draft step above can take minutes.
-  if (checked) {
-    const line = execFileSync('git', ['ls-remote', 'origin', `refs/heads/${onto}`], { encoding: 'utf8' }).trim();
-    const now = line.split(/\s+/)[0] ?? '';
-    if (now !== combined.base)
-      return { outcome: 'moved', onto, base: combined.base, now, head, landed: '', onto_checked: false, branch_deleted: false,
-        said: `The landing branch ${onto} moved from ${combined.base} to ${now || '(unread)'} after the combined tree was checked. Nothing was merged; it goes the short way back through catch-up, and the land stage checks the tree on the new base.` };
-  }
-  let merged;
-  try {
-    merged = forge('pr.merge', { ref, method, conditions: { head } });
-  } catch (error) {
-    // Never retried: past an unknown outcome the change may be merged. The end step reads the
-    // forge again and ends `landed` when it did; otherwise an operator decides.
-    // The refusal's typed kind (`rate_limited`, `conflict`, ...) and the write's outcome, as
-    // fields, so whoever reads the stop sees why without reading the message.
-    const refusal = error instanceof ForgeError ? { kind: error.kind, mutation: error.mutation?.outcome ?? null } : null;
-    const what = refusal ? `${refusal.kind}${refusal.mutation ? `, ${refusal.mutation}` : ''}: ${error.message}`
-      : error instanceof HostCommandError ? `no answer from the host, so it may be merged: ${error.message}` : null;
-    if (what === null) throw error;
-    return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false,
-      branch_deleted: false, ...(refusal ? { refusal } : {}), said: `The forge did not confirm a merge (${what})` };
-  }
-  const landed = merged?.landed?.commit ?? '';
-  const parent = merged?.landed?.parents?.[0] ?? null;
-  const cleanup = deleteHeadBranch(merged?.pr, ref.repo);
-  return { outcome: 'landed', onto, base: combined.base ?? '', now: parent ?? '', head, landed, onto_checked: checked && parent === combined.base,
-    branch_deleted: cleanup.deleted,
-    said: [checked && parent !== null && parent !== combined.base
-      ? `Merged as ${landed}, but onto ${parent}, not the checked base ${combined.base}: the landing branch moved in the moment between the last read and the merge. The check after the merge reads the branch.`
-      : `Merged as ${landed}${checked ? ` onto the checked base ${combined.base}` : ''}.`, cleanup.said].filter(Boolean).join(' ') };
+  // After the draft step, which can take minutes.
+  const merged = mergeChecked(ref, { ...combined, onto, head }, method);
+  const facts = { onto, base: combined.base ?? '', head };
+  if (merged.outcome === 'moved')
+    return { ...facts, outcome: 'moved', now: merged.now, landed: '', onto_checked: false, branch_deleted: false,
+      said: `The landing branch ${onto} moved from ${combined.base} to ${merged.now || '(unread)'} after the combined tree was checked. Nothing was merged; it goes the short way back through catch-up, and the land stage checks the tree on the new base.` };
+  // The end step reads the forge again and ends `landed` when it merged after all.
+  if (merged.outcome === 'stop')
+    return { ...facts, outcome: 'stop', now: '', landed: '', onto_checked: false, branch_deleted: false,
+      ...(merged.refusal ? { refusal: merged.refusal } : {}), said: merged.said };
+  const cleanup = deleteHeadBranch(merged.pr, ref.repo);
+  return { ...facts, outcome: 'landed', now: merged.parent, landed: merged.landed, onto_checked: merged.onto_checked, branch_deleted: cleanup.deleted,
+    said: [merged.said, merged.parent && combined.result === 'passed' && !merged.onto_checked ? 'The check after the merge reads the branch.' : '', cleanup.said].filter(Boolean).join(' ') };
 }
 
 type Repo = { host: string; path: string };

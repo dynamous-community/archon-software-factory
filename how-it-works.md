@@ -15,7 +15,7 @@ groups:
   - name: Landing
     blurb: Gate, merge, and what follows the merge
     kind: merge
-    stages: [landgate, land-order, land, landed, remaining, discoveries, close, order-done]
+    stages: [landgate, land-order, land, land-outside, landed, remaining, discoveries, close, order-done]
 words:
   round: check round
   rounds: check rounds
@@ -91,6 +91,7 @@ One full run goes at a time, and it tests changes together. While it goes, the c
 
 - **Land gate.** Never asks about a change that is already merged; that one goes straight on as landed. Otherwise asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking. A change you already answered `land` on, which came back with nothing new but merges of its landing branch, lands on that answer without a second ask. A pull request that holds commits nobody approved is always asked about. When changes would conflict, it proposes which land first; `land` accepts that order.
 - **Land.** Lands only the commit that was approved, or one that differs from it only by merges of the landing branch. While the landing branch is red, lands only its repair: any other change waits until the branch is green. Then checks the tree the change would land, merged into its landing branch as it is now, with the command the land policy names; then merges the change into its landing branch: the project's base branch, or the branch its work order names.
+- **From outside.** A pull request someone else opened, which our review would approve or has a question about, is always asked about, whatever `land_gate` says. Your answer `land` merges it at the reviewed commit, after the same check of the tree it would land. When something stands in the way, nothing is merged and you are asked again. Nothing is ever pushed to the contributor's branch.
 - **Landed check.** Looks at the branch after the landing, waits for CI still running there, and starts a fix when the change broke it. When the branch is red and the failure is not the change's, it opens one repair for the branch, as an issue the factory builds first.
 - **Work left.** When the issue the item came from is still open after the landing, because the change only referred to it, plans the next change the plan or your rulings named, or asks you what happens to what remains.
 - **Discoveries.** What the agents noticed along the way becomes new work.
