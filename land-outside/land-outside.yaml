@@ -39,7 +39,7 @@ returns:
     - id: land
       label: merge it
       does: The factory merges the change at the reviewed commit, when its checks are green and it passes together with the landing branch as it is now. Otherwise it merges nothing and asks again. Words beside this answer are not read as a condition.
-      cost: The change is on the branch everyone builds on.
+      cost: The change is on the branch everyone builds on. The check before the merge runs the contributor's code on the factory's machine.
     - id: mine
       label: yours to deal with
       does: Nothing starts. You merge, close or discuss the pull request yourself.
