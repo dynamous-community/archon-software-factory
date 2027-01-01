@@ -35,11 +35,6 @@ nodes:
   - id: review
     display: { label: Code review }
     command: review
-    # An answer that still fails its schema after the provider's own corrections gets one
-    # fresh attempt instead of failing the whole stage. `schema_unmet` retries that and the
-    # transient failures, and not an unknown failure, which is how Claude and Codex report a
-    # reply cut off at the output limit.
-    retry: { max_attempts: 2, on_error: schema_unmet }
     asks: true
     output_format:
       type: object

@@ -39,7 +39,7 @@ Read the change, then the code around it: what already exists for what it adds. 
 
 A finding names what to do instead and what still holds afterwards: every outcome the item asks for, every invariant it names, and every behaviour that worked before. If you cannot say what still holds, it is not a finding. Size alone is not a finding, and neither is style, naming or formatting. Do not ask for anything to be added, except where a smaller existing thing replaces something larger.
 
-Whether something is needed is a fact to establish, not to assume: when a guard's need rests on an old data shape, a platform or an input, find out whether that shape still exists (the shipped fixtures, the callers, a run) before you say it stays or goes. Read; run what you need to settle a question, in a copy of the checkout under `$NODE_SCRATCH_DIR`. Change nothing in the change.
+Whether something is needed is a fact to establish, not to assume: when a guard's need rests on an old data shape, a platform or an input, find out whether that shape still exists (the shipped fixtures, the callers, a run) before you say it stays or goes. Read; the tests are run by another check, so run only what settles a question of yours, in a copy of the checkout under `$NODE_SCRATCH_DIR`. Change nothing in the change.
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask.
 
