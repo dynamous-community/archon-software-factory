@@ -33,7 +33,7 @@ one() { # <round dir> <worktree> <check> <variant>
   ARCHON_HOME=$(home "$v-$check") archon workflow wait "$id" --json >> "$d/$v-$check.log" 2>&1
   ARCHON_HOME=$(home "$v-$check") archon workflow result "$id" --project-of "$id" --json 2>> "$d/$v-$check.log" |
     python3 -c 'import json,sys; r=json.load(sys.stdin); v=(r.get("result") or {}).get("value"); print(json.dumps(v)) if v is not None else None' > "$d/$v-$check.json"
-  local usd=$(ARCHON_HOME=$(home "$v-$check") archon workflow get "$id" --json 2>> "$d/$v-$check.log" | python3 -c 'import json,sys; u=json.load(sys.stdin)["usage"]["totals"]["usd"]; print("" if u is None else "$%.2f" % u)')
+  local usd=$(ARCHON_HOME=$(home "$v-$check") archon workflow get "$id" --json 2>> "$d/$v-$check.log" | python3 -c 'import json,sys; u=json.load(sys.stdin)["spend"]["usd"]; print("" if u is None else "$%.2f" % u)')
   echo "$(basename "$d") $v $check $(( $(date +%s) - started ))s $(grep -o '"outcome": *"[a-z]*"' "$d/$v-$check.json" | head -1) ${usd:+Cost: $usd}"
 }
 for run in "$@"; do

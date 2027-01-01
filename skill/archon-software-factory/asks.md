@@ -114,7 +114,7 @@ change, the other changes it tested, and how it stands. A run that was cancelled
 the runner can be run again on the host: do that first, then answer `land` with "Once the full run
 is green". The other changes in the same run ask on their own; one rerun serves them all.
 
-An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json --verbose`, under `terminal_record.returns.value.asks`.
+An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json`, under `result.value.asks`.
 
 ## Reading the report
 

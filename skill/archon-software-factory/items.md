@@ -33,7 +33,7 @@ Read both with `archon workflow runs --item <key>`.
 | close `dropped` / `reshape` | The item ended, and a comment on its issue says why and what has to happen first. The issue stays open; a new order opens the item again. `already_holds`: nothing needed to change; the evidence is on the issue, which is closed. `not_closed`: close the pull request by hand, then end the item. A failed run could not write the comment: `archon workflow resume --run <run id>`. |
 | order-done `open` | Nothing: a member of the work order is still open. It runs on the work order's item each time a member lands, is dropped or goes back to shaping. `reported`: the order's report is in the result, and nothing was proposed. `proposed`: the members' shared branch is proposed against the base branch, and the land gate starts on the work order's item. `already`: reported before. |
 
-A run's full result: `archon workflow get <run-id> --json`, under `terminal_record.returns.value`.
+A run's full result: `archon workflow get <run-id> --json`, under `result.value`.
 For a few seconds after a stage ends, the next one reads as admitted and not started.
 
 ## An item that stopped or failed
