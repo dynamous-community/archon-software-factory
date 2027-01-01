@@ -25,7 +25,7 @@ No stage names a model. Each asks for a role, such as `@builder`, and falls back
 
 Use your strongest model for `@planner` and `@builder`: a weaker one costs more in rounds than it saves. Run the checks on another provider than the builder if you can, so they do not share its blind spots. [`recommended.yaml`](../.pack/models/recommended.yaml) gives the reason for each model the maintainers use.
 
-**Only for the factory.** A file passed as `--config` to `archon pack bindings` applies to the factory's runs and to nothing else on the install. An item keeps the file its last run started with, so an edit reaches new items only. To change one item, start a run on it with `--config`.
+**Only for the factory.** A file passed as `--config` to `archon pack bindings` applies to the factory's runs and to nothing else on the install. An item keeps the file its last run started with, so an edit reaches new items only. `archon workflow config --project <project> --config <absolute path>` moves every open item to the file, and `--item <key>` one of them; what runs or is queued finishes as it was.
 
 ## Skills a project already has
 
