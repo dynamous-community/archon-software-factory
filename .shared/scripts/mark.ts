@@ -7,7 +7,7 @@
 // Inputs: `mode`, `start` or `end`; `ordered`, the order stage's result, whose `issue` is
 // the issue the item was ordered from (null when it was ordered from none); `ordered_by`,
 // start only, the forge login of whoever ordered it, empty for the account the factory acts
-// as; `label`, the `in_work_label` setting, empty for none.
+// as, which is nobody when that is an app; `label`, the `in_work_label` setting, empty for none.
 import { emit, forge, ForgeError, input, notice } from 'archon:script';
 
 const mode = input('mode').trim();
@@ -32,6 +32,19 @@ const step = (name: string, run: () => void) => {
   }
 };
 
+// An app's token has no account behind it, and the forge refuses to name one. That is how such
+// a factory is set up and no fault, so nobody is assigned and no notice is written.
+const ownLogin = (repo: { host: string; path: string }): string => {
+  try {
+    return forge('actor.self', { repo }).actor.login;
+  } catch (error) {
+    // 401 is a credential that no longer works, which is worth saying.
+    const refused = error instanceof ForgeError && error.kind === 'authorization';
+    if (refused && error.failure.error.status !== 401) return '';
+    throw error;
+  }
+};
+
 let assignee = '';
 if (!issue) {
   emit({ outcome: 'none', assignee, label: '', said: 'The item was ordered from no issue, so nothing is shown on one.' });
@@ -40,7 +53,8 @@ if (!issue) {
   const subject = { kind: 'issue' as const, ref };
   if (mode === 'start') {
     step('Assigning the issue', () => {
-      const login = input('ordered_by').trim() || forge('actor.self', { repo: ref.repo }).actor.login;
+      const login = input('ordered_by').trim() || ownLogin(ref.repo);
+      if (!login) return;
       forge('workitem.assignee.add', { ref, login });
       assignee = login;
     });

@@ -44,7 +44,7 @@ inputs:
       each of them. The order is the member with this run's item key, and it is taken once.
   ordered_by:
     default: ""
-    description: The forge login of whoever ordered the item. The label binding sets it to who added the label. An order by hand leaves it empty, and the issue is assigned to the account the factory acts as.
+    description: The forge login of whoever ordered the item. The label binding sets it to who added the label. An order by hand leaves it empty, and the issue is assigned to the account the factory acts as, or to nobody when that is an app.
   earlier:
     result_of: order
     description: What the last order on this item returned. An order that names no work is the item's last order again.
