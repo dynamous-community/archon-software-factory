@@ -29,7 +29,7 @@ Your output format says what each field holds. What we expect beyond it:
 
 - **The question** can be answered by picking one thing. Name it: the file, the command, the behaviour.
 - **The context** says what is at stake and what you found, not how you found it.
-- **The real choices** are two to four, each with what it does and what it costs: what is given up, what breaks, what has to follow. A choice nobody would pick is not a choice. Where your output format has an `options` field, they are the options.
+- **The real choices** are two to four, each with what it does and what it costs: what is given up, what breaks, what has to follow. A choice nobody would pick is not a choice. Where your output format has an `options` field, they are the options. Leave out an `other`: every ask already takes an answer in the operator's own words, and an option with that id fails your run.
 - **Where it has none, the options are fixed.** They are routes: what happens to the work next. Your output format lists them. Put the real choices in the context, so the operator can say which one they want. Recommend the route that carries out the choice you would take, and name that choice in `why`. A choice the builder carries out is a `send-back`, where that is offered. A choice that is itself a route, such as leaving the change as it is or planning again, is that route.
 - **`one-more-round` is only for an ask that says the rounds are used up.** On any other ask, recommend `send-back`.
 - **One recommendation.** If you are not sure, say what would change your mind. When you have no basis to choose, recommend none and say what you would need to know: the operator reads that in its place, which is better than a guess.
