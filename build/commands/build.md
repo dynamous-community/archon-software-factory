@@ -60,7 +60,7 @@ Before you end as built, prove it to yourself. Run the tests that read what you 
 - **Text the change made untrue.** Search the docs, help texts, error messages, comments and agent skills for each name, command, default and behaviour you changed, and correct what is no longer true. Follow each instruction your change prints or documents: does it work in the state where someone reads it?
 - **A rule that now lives in two places.** For each rule, list or name your change writes down, search for the place that already owns it, and use that one.
 
-Say in your result what you ran and what it showed. A check you could not run is something you say, not something you skip. The project's own automation runs the whole suite; you do not.
+Say in your result what you ran and what it showed. A check you could not run is something you say, not something you skip. That includes a test that reported itself skipped because this checkout lacks a tool or a package: install it the way the project does and run it, or name it and what it lacks. The project's own automation runs the whole suite; you do not.
 
 Do not wait for the checks the host runs on the change: push, and end. The factory waits for them and brings you back when one fails or the change no longer merges.
 
