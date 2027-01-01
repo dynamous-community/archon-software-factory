@@ -76,3 +76,13 @@ The link stage holds an item only when it cannot be built before another has lan
 The link stage also asks when what the item needs is not on its way in the factory: an issue nobody ordered, or someone else's pull request. To wait for one of those without an ask, set a hold: `archon docs guides/starts#hold-an-item-until-something-has-landed`.
 
 Nobody tells a waiting item that the other one is stuck, such as on an ask nobody answers. It stays `waiting` until someone moves the other.
+
+## Start a stage yourself
+
+The rules start every stage. By hand is for an item whose next start was lost, or to skip what comes before. What a rule would have passed on, such as earlier findings, is not there, so resume a failed run instead when you can.
+
+```bash
+archon workflow run --workflow dynamous-community/archon-software-factory:stage-build --project <project> --item <key> --input-file item=<a file with the item's text>
+```
+
+`archon pack graph dynamous-community.archon-software-factory` lists the stages. When the run ends, the rules go on from there.

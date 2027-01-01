@@ -228,6 +228,25 @@ Keep a `rulings.md` beside your policies, with questions you have already answer
 
 [Settings in detail](docs/settings.md) covers models per role, how many items run at once, drains and shadows. [Archon's own policies](https://github.com/coleam00/Archon/tree/dev/.archon/factory/policy) are an example from a large project.
 
+### Optional parts
+
+None of these is needed, and each works when you turn it on or call it.
+
+| You want | Where |
+|---|---|
+| Order by label, or switch a label rule off | [Label intake](#label-intake); `archon event remove` with the name `archon event list` shows |
+| Labels and CI noticed at once, not at the next read | Webhooks: `archon docs guides/event-sources#receive-github-webhooks` |
+| A review of someone else's pull request, and landing it | [Pull requests from outside](docs/landing.md#pull-requests-from-outside) |
+| Your full tests before a change lands | [Full test run](docs/landing.md#a-full-test-run-before-landing) |
+| Work chosen from the backlog | [Drain](docs/settings.md#drain-the-backlog) |
+| Several items in one order, one branch for them, or a PRD cut by hand | [Orders](docs/orders.md) |
+| An urgent item first, also when it is already ordered | `archon item priority-set --project <project> --item <key>` |
+| An item that waits for something you name | `archon docs guides/starts#hold-an-item-until-something-has-landed` |
+| A model for each role, and a file of models for the factory only | [Models](docs/settings.md#models) |
+| A second opinion on plans, recorded only | [Shadows](docs/settings.md#shadows) |
+| Numbers, and news that asks nothing | [Metrics and notices](docs/settings.md#metrics-and-notices) |
+| One stage started by hand | [Start a stage yourself](docs/orders.md#start-a-stage-yourself) |
+
 ## Troubleshooting and updates
 
 <a name="when-nothing-starts"></a>

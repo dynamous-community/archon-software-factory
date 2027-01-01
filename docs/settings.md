@@ -74,6 +74,26 @@ A shadow is a new judgment that runs beside the factory and only records what it
 
 The land gate's verdict on your land policy is always recorded (`sf.landgate_would_land`), also without this setting. `archon metrics` reads the numbers.
 
+## Metrics and notices
+
+`archon metrics` shows what the factory counted, `archon metrics <name>` one number, and the Console shows the same.
+
+| Metric | Counts |
+|---|---|
+| `sf.ended_ready` | Changes that reached the land gate |
+| `sf.review_rounds`, `sf.round_findings`, `sf.round_notes` | Check rounds, and what they found |
+| `sf.last_round_would_narrow` | Used-up rounds that one narrowed round would have settled |
+| `sf.catchup_ready` | Changes that fell behind: 1 took the short way back, 0 the long way |
+| `sf.landgate_would_land` | Changes the land policy would have landed without asking |
+| `sf.landgate_ruling_carried`, `sf.landgate_resolution_reconciles` | Earlier `land` answers carried out again, and conflict resolutions judged for it |
+| `sf.landgate_unchecked_commits` | Commits at the land gate that no check read |
+| `sf.drain_proposed`, `sf.drain_picked`, `sf.drain_ordered`, `sf.drain_close_proposed` | What drains proposed, picked, ordered, and would close |
+| `sf.plan_expected_returns` | What the plan review expects the checks to return |
+
+News that needs no answer, such as the report of a finished order, is a notice: `archon workflow attention --watch --notices`.
+
+**How hard an item is.** Triage's result has a `size`, from `xs` to `xl`; `l` and `xl` mean it crosses areas or changes something others depend on. The plan's result has `owners`: each fact the change touches, and every place that reads it. Read either with `archon workflow get <run-id> --json`.
+
 ## Older installs
 
 - **`archon pack bindings --apply` refuses files that have no `pack` field.** An Archon before 0.19 wrote them. If you never edited them by hand, run it once more with `--force`, which replaces them.

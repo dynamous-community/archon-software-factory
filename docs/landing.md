@@ -68,7 +68,7 @@ Two changes that each passed can break the branch together. Red means that the c
 
 ## Pull requests from outside
 
-The label `factory-review`, or this command, reviews someone else's pull request and posts a report on it:
+The label `factory-review`, or this command, reviews someone else's pull request and posts a report on it. It runs the review, the test check and the simplify check, which says what the change could do without:
 
 ```bash
 archon workflow run --workflow dynamous-community/archon-software-factory:inspect --project <project> --item pr-45 --input change=https://github.com/<owner>/<name>/pull/45
