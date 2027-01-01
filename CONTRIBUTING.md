@@ -34,8 +34,9 @@ The generated bindings then start every stage from that folder. Keep the folder 
 - **A stage does not wait mid-run for an operator.** It finishes and leaves its asks: the context, the options with their tradeoffs, and a recommendation. The answer starts what comes next.
 - **Measured on real work.** A change to the factory is judged on the items it delivers, not on tests of its own scripts.
 - **Prompts are generic.** No project, forge, provider or model is named in a prompt. What a project wants goes in its policy files (`policy/` holds the defaults).
-- **A new judgment runs as a shadow first.** It records what it would have done and nothing acts on it, until it has been compared with what happened. The README's "What is not there yet" lists the shadows.
+- **A new judgment runs as a shadow first.** It records what it would have done and nothing acts on it, until it has been compared with what happened. [`docs/settings.md`](docs/settings.md#shadows) lists the shadows.
 - **A stage carries its own words.** Its `display:` block holds the label, short line and blurb the Console shows, a label for each step and outcome, and what its answers do; `how-it-works.md` (named by `document` in `archon-plugin.json`) groups the stages. A new stage, step or outcome gets its words in the same change: `archon validate` warns on one without a label and fails on a stage that is in no group.
-- **Docs your change makes untrue are part of the change:** the README, `how-it-works.md` with its `groups:` header, and the skill in `skill/`.
+- **Docs your change makes untrue are part of the change:** the README, `docs/`, `how-it-works.md` with its `groups:` header, and the skill in `skill/`.
+- **The README holds what an operator needs to decide, set up, order, answer and update,** and stays under about 3,000 words. What `archon docs` explains is referenced. A detail that is true, needed and written nowhere else goes in `docs/`; the history and the numbers behind a choice go in the pull request or in `evals/`. The course kit follows the README's "Guided setup" by step number: keep the numbers and their subjects.
 
 `evals/` holds the cases and logs the prompts were tuned against, including `evals/overrules/log.md`: each time an operator overruled a stage's verdict, with why. Add to it when you overrule one.

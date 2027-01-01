@@ -48,7 +48,8 @@ kept:
 | Why a stage decided what it did | `archon workflow get <run-id> --json`, and the factory's report on the pull request |
 | What each stage does and why | `how-it-works.md` in the pack's folder |
 | Which outcome starts which stage, and whether that rule is active here | `archon pack graph dynamous-community.archon-software-factory` |
-| Setting up, settings, policies, ordering in other ways, updating the pack | `README.md` in the pack's folder: search it, it is long |
+| Setting up, ordering, answer options, settings, updating the pack | `README.md` in the pack's folder |
+| Orders of several items, why a change came back, models, drains | `docs/` in the pack's folder |
 | How items, asks, holds and starts work in Archon | `archon docs guides/items-and-stages`, `guides/asks`, `guides/starts` |
 | A command's flags | `archon <command> --help` |
 

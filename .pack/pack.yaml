@@ -88,7 +88,7 @@ inputs:
       `sf.landgate_would_land` say what the policy would have done. `policy`: a
       change the policy lets land starts the land stage with no ask. In both, an
       operator's earlier answer `land` that still covers the change is carried out
-      once without a second ask (the README's "A ruling is not asked again").
+      once without a second ask (`docs/landing.md`, "A change that fell behind").
   shadows:
     type: enum
     values: ["off", "on"]
@@ -1104,7 +1104,7 @@ bindings:
   # the waiting run left, with the inputs that run was given. The check after a merge waits
   # the same way, at a commit of its landing branch that contains the merge, and needs no
   # checkout. The forge sends
-  # no event for settled checks: the GitHub source must `observe` (see the README, "CI waits").
+  # no event for settled checks: the GitHub source must `observe` (the README's setup step 10).
   stage-host-after-checks:
     workflow: stage-host
     resource: stage-host
