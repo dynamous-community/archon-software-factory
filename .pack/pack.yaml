@@ -88,7 +88,7 @@ inputs:
       `sf.landgate_would_land` say what the policy would have done. `policy`: a
       change the policy lets land starts the land stage with no ask. In both, an
       operator's earlier answer `land` that still covers the change is carried out
-      once without a second ask (the README's "A ruling is not asked again").
+      once without a second ask (`docs/landing.md`, "A change that fell behind").
   shadows:
     type: enum
     values: ["off", "on"]
@@ -97,7 +97,7 @@ inputs:
       Whether the factory runs its shadows: judgments and workflows that run beside the
       factory and record what they would have done, to test behaviour before it is turned on
       (the plan
-      review, the landing order, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
+      review, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
       workflows before you build or extend your factory. `off` (the default) skips them and
       their cost; the factory works the same. Judgments that are only an extra field on a stage that runs
       anyway (the land gate's verdict) are always recorded.
@@ -952,20 +952,6 @@ bindings:
       answers: { item: answers }
       change: { result: /change }
       delivered: { result: "" }
-  # The landing-order shadow, since 2026-12-31: beside the land gate, an agent looks at every
-  # open change and records how all of them would land with the least rework. It observes, so
-  # nothing waits for it.
-  land-order-after-stage-host:
-    workflow: land-order
-    resource: land-order
-    capacity: 2
-    overlap: queue
-    run_ended:
-      workflow: stage-host
-      outcome: ready
-    inputs:
-      item: { input: item }
-      change: { result: /change }
   # One landing at a time: the second change is read against a branch that has the first.
   land-after-landgate:
     workflow: land
@@ -1118,7 +1104,7 @@ bindings:
   # the waiting run left, with the inputs that run was given. The check after a merge waits
   # the same way, at a commit of its landing branch that contains the merge, and needs no
   # checkout. The forge sends
-  # no event for settled checks: the GitHub source must `observe` (see the README, "CI waits").
+  # no event for settled checks: the GitHub source must `observe` (the README's setup step 10).
   stage-host-after-checks:
     workflow: stage-host
     resource: stage-host
@@ -1638,20 +1624,3 @@ bindings:
       change: { result: /change }
       answers: { answers: true }
       asked: { result: "" }
-
-  # Complexity, since 2026-11-25: how complex an item is to get right, judged at triage. Later
-  # asks on the item show it; it starts nothing and changes nothing. (A second judgment after
-  # each build was dropped the same day: it said `involved` for nearly every change.)
-  # It runs as its own workflow so a failure in it can never fail the stage it watches. The
-  # endings it starts on always start another stage too, so starting it never hides an item
-  # that stopped. `overlap: skip`: a skipped start is a missed measurement and nothing more.
-  complexity-after-triage:
-    workflow: complexity
-    resource: complexity
-    capacity: 2
-    overlap: skip
-    run_ended:
-      workflow: triage
-      outcome: [build, narrow]
-    inputs:
-      item: { input: item }

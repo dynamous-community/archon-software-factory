@@ -21,6 +21,15 @@ The scripts start their runs with `archon workflow try --source <this pack>`, ea
 
 `build/` and `landgate/` hold policies written for measurements, and `graph/` a one-off script; they have no cases of their own.
 
+## Tried and dropped
+
+Judgments that ran beside the factory and were taken out. Read this before you build one again.
+
+- **Is this issue safe to start?** (admit, asked about one issue). It said yes to 65 of 141 new issues; the maintainer ordered 1 of those. What to take is a choice among issues, so the drain makes it over the batch.
+- **How hard is it to get right?** (complexity, at triage). 3 of 112 items were plain, too few for a shorter path. No item it called involved passed its first check, and every replanned item was one, but nobody acted on the label.
+- **Which changes will conflict?** The link stage's guess within one order named 55 pairs, of which 14 conflicted. The landed check's guess missed 6 of 7.
+- **Is this split cut well?** It could not tell the members that went around several times from the rest. What made those hard was a rule decided in several places.
+
 ## Running the review eval
 
 `eval-review` runs the pack's own review stage, included as the check round includes it, on each stored build, and scores the verdict against `key.json`. A build keyed `return` passes when the review returns it and an agent judges that a finding names the keyed defect. A build keyed `approve` passes when the review approves it. `undecided` builds are not scored. Each case is its own child run, in its own worktree, with the build applied as one commit on its base.

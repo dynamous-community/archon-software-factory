@@ -3,7 +3,7 @@ groups:
   - name: Intake
     blurb: Order, triage, split and link, and draining the backlog
     kind: intake
-    stages: [drain, order, triage, split, link, complexity]
+    stages: [drain, order, triage, split, link]
   - name: Plan and build
     blurb: Plan, then build
     kind: build
@@ -15,7 +15,7 @@ groups:
   - name: Landing
     blurb: Gate, merge, and what follows the merge
     kind: merge
-    stages: [landgate, land-order, land, land-outside, landed, remaining, discoveries, close, order-done]
+    stages: [landgate, land, land-outside, landed, remaining, discoveries, close, order-done]
 words:
   round: check round
   rounds: check rounds

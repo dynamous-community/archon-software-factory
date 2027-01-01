@@ -26,16 +26,6 @@ Write it for an operator who ordered this and followed none of it. It stands alo
 
 Say what happened, not how you found it. Do not judge the members' work again: it was checked before it landed.
 
-## The sequence
-
-The record of the order says in which sequence its members landed and why. In `sequence`, list every member that landed, first landed first. For each, from its runs:
-
-- `behind`: how many of its land runs ended `behind`, the landing branch had moved and it no longer merged;
-- `behind_after`: the other members whose landing put it behind. A land run that ended `behind` names the files that conflict; the member that landed last before that run and changed those files is the one. Empty when you cannot tell which;
-- `why`: in one sentence, why it landed where it did: it waited on a member it depends on, it was built after a member on the same files, or it was ready then.
-
-Write the same sequence into the report, as a short list.
-
 ## The shared branch
 
 The branch the members landed on together: `$read.output.branch`. When that is empty, each member landed where the project's changes normally land. There is then nothing to propose, and the report is all of your work.

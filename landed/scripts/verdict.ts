@@ -7,7 +7,6 @@
 // priority as its own item by `order-repair-after-landed`. An outcome that needs an operator
 // becomes an ask, so it shows in attention.
 import { emit, forge, input, item, linkItem } from 'archon:script';
-import { complexityLine } from '../../.shared/complexity-line.ts';
 import { checksWait } from '../../.shared/checks-wait.ts';
 import { openRepairs, prioritize, repairIssue, REPAIR_LABEL } from '../../.shared/repair.ts';
 const f = JSON.parse(input('found'));
@@ -85,12 +84,9 @@ if ((f.outcome === 'broken_here' || f.outcome === 'fix') && order) {
   linkItem({ kind: 'depends_on', from: fixKey });
   fix.push({ key: fixKey });
 }
-// The item's complexity, beside the ask and in the summary attention shows (`why`).
-const complexity = needs ? complexityLine() : '';
 const failures = (f.failures ?? []).map((x: any) => `- ${x.check}: ${x.what} (${x.whose})`).join('\n');
 emit({
   ...f,
-  why: [complexity, f.why].filter(Boolean).join(' '),
   work_order: order,
   fix,
   repair,
@@ -102,7 +98,6 @@ emit({
       ? `After this change merged, its checks are still not finished: ${f.why} ${waitedBefore ? `The check already waited for them once at ${waitAt}.` : 'There was nothing to wait on.'} Order a fix, or leave it?`
       : `After this change merged, the check reads "${f.outcome}": ${f.why} Order a fix, or leave it?`,
     context: [
-      complexity,
       `Branch ${f.facts?.branch || '(unknown)'} at ${f.facts?.landed_at || '(not merged)'}. Checks: ${f.facts?.checks || '(not read)'}.`,
       failures ? `What failed:\n${failures}` : '',
       (f.candidates ?? []).length ? `Changes it may belong to: ${f.candidates.join(', ')}` : '',

@@ -8,11 +8,8 @@
     "sf.drain_proposed": "Issues the backlog drain proposed to take now",
     "sf.drain_picked": "Times the backlog drain picked an issue",
     "sf.drain_ordered": "Issues the backlog drain ordered",
-    "sf.complexity_at_triage": "Items triage judged for complexity, by step",
     "sf.last_round_would_narrow": "Rounds-used-up asks one narrowed round would have settled",
     "sf.plan_expected_returns": "Findings the plan-review shadow expects the checks to return",
-    "sf.land_order_conflicts": "Open changes that conflicted with one ready to land",
-    "sf.land_order_breaks": "Open changes that would break one ready to land though they merge",
     "sf.landgate_unchecked_commits": "Land-gate commits no approving check read, by head movement and policy decision"
   },
   "cards": [
