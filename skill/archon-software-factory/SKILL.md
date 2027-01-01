@@ -1,11 +1,12 @@
 ---
 name: archon-software-factory
 description: |
-  Run the Archon software factory for a project: turn what people want into work orders, see where
-  every item is and what it needs, see its questions answered, and keep it moving. Use when they say "check the factory", "what is the factory waiting on",
-  "where is issue N", "order this issue", "send this through the factory", "answer that ask",
-  "land it", "send it back", "pause the factory", "update the factory", or start a session on a
-  project where the pack is set up.
+  Run the Archon software factory for a project: turn what people want into work orders, know
+  where every item is and what it needs, see its questions answered, and keep it moving. Use
+  when someone says "check the factory", "what is the factory waiting on", "where is issue N",
+  "order this issue", "send this through the factory", "answer that ask", "land it", "send it
+  back", "pause the factory", "update the factory", or starts a session on a project where the
+  pack is set up.
   NOT for: building the change yourself, or Archon work that has nothing to do with the factory
   (use the archon-cli skill).
 argument-hint: "[item | ask | what you want]"
@@ -81,7 +82,8 @@ fixed, ask for the growth to be taken out.
 
 **Judge a landing by what was shown.** The ask says what was checked, what was not and what the
 project's land policy would have done. Read what is marked as not checked. An answer can carry a
-condition, such as another change landing first. Look at the result after it has merged as well.
+condition, such as another change landing first or a test run passing, and the land stage holds to
+it. Look at the result after it has merged as well.
 
 **Get stuck work moving again.** A stage that failed is resumed, so that it keeps its work and its
 place; starting a stage by hand loses what its rule would have given it. Before you order an item
@@ -95,5 +97,7 @@ change. It is the project's to accept, as a pull request. One decision about one
 rule.
 
 **Pause it when it should not start anything:** during an update, a release, or when spending must
-stop. A hold lets running stages finish and keeps what would have started. Nobody lifts it by
-itself, so say who will. Update the pack the way its README says, and replace this skill with it.
+stop. A hold on the install stops every project on it and keeps what would have started. Stages
+that run already finish, and one of them may still land a change. Nobody lifts a hold by itself,
+so say who will, and keep it until an update is complete. Update the pack the way its README says,
+and replace this skill with it.
