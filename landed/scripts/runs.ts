@@ -11,14 +11,22 @@
 // wakes the check; with no check reported anywhere yet, the merge commit. The verdict
 // waits there, never on a commit the agent named.
 //
+// `never_checked` says that no check is coming, as on a project whose CI runs only on pull
+// requests: none at the commits before the merge, and none since, also after the host had time
+// to start one. There is then nothing to wait for. Known gap: a scheduled run on one of those
+// commits counts as a check, because the forge reads only a branch's head as its pushes ran it.
+//
 // Inputs: `change`, where the change was proposed. Reads the forge and git, writes nothing.
 import { execFileSync } from 'node:child_process';
 import { emit, forge, input } from 'archon:script';
-import { checksAt, finished } from '../../.shared/branch-checks.ts';
+import { checksAt, finished, started, startsChecks } from '../../.shared/branch-checks.ts';
 import { fetchedBranch } from '../../.shared/fetched.ts';
 
 /** How many of the branch's newest commits are read at most, besides the merge commit. */
 const NEWEST = 15;
+
+/** How many commits before the merge are read to tell whether the branch gets checks at all. */
+const BEFORE = 10;
 
 const git = (...args: string[]) =>
   execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -34,7 +42,7 @@ const branch = read.pr.base;
 const merge = read.merge_commit ?? '';
 
 if (read.pr.state !== 'merged' || !merge) {
-  emit({ merged: false, branch, merge_commit: merge, tip: '', commits: [], proof: '', wait_at: '', unlisted: 0, note: `Pull request ${ref.number} is ${read.pr.state}.` });
+  emit({ merged: false, branch, merge_commit: merge, tip: '', commits: [], proof: '', wait_at: '', never_checked: false, unlisted: 0, note: `Pull request ${ref.number} is ${read.pr.state}.` });
 } else {
   const tip = fetchedBranch(branch);
   git('fetch', '-q', 'origin', merge);
@@ -52,6 +60,11 @@ if (read.pr.state !== 'merged' || !merge) {
   // The merge commit is always read, also when a later commit already proves it; past the
   // newest fifteen it is the only older commit read, and its own finished run proves it.
   if (!commits.some(commit => commit.revision === merge)) commits.push(at(merge));
+  // A branch whose earlier commits had checks gets them again: only one that had none is given
+  // the two minutes. With no commit before the merge it cannot be told, so it waits.
+  const before = () => git('rev-list', '--first-parent', `--max-count=${BEFORE + 1}`, merge).split('\n').slice(1);
+  const unchecked = (revisions: string[]) => revisions.length > 0 && !revisions.some(revision => started(checksAt(ref, revision)));
+  const neverChecked = !commits.some(started) && unchecked(before()) && !startsChecks(ref, merge);
   const proofAt = commits.findIndex(finished);
   const proof = proofAt === -1 ? '' : commits[proofAt].revision;
   // Wait at the oldest pending commit newer than the proof: its run finishes first. With
@@ -61,7 +74,7 @@ if (read.pr.state !== 'merged' || !merge) {
   // branch again. Checks that settled cancelled with nothing pending give no wait.
   const newer = proofAt === -1 ? commits : commits.slice(0, proofAt);
   const mergeRead = commits.find(commit => commit.revision === merge);
-  const waitAt = newer.filter(commit => commit.pending).at(-1)?.revision ?? (!proof && mergeRead?.units.length === 0 ? merge : '');
+  const waitAt = newer.filter(commit => commit.pending).at(-1)?.revision ?? (!proof && !neverChecked && mergeRead?.units.length === 0 ? merge : '');
   emit({
     merged: true,
     branch,
@@ -70,6 +83,7 @@ if (read.pr.state !== 'merged' || !merge) {
     commits,
     proof,
     wait_at: waitAt,
+    never_checked: neverChecked,
     unlisted: Math.max(0, above.length - NEWEST),
     note: contained ? '' : `The merge commit is not on ${branch} at ${tip}: the branch was rewritten after the merge.`,
   });

@@ -9,7 +9,7 @@ You share this machine with the operator and with other work. Stop only a proces
 A project changes any of these in its own review policy.
 
 - **A finding touches the change:** on the path it changed, made reachable or visible by it, or a claim it makes false. Something wrong that the change did not cause is reported as noticed, not as a finding.
-- **What returns a change.** Behaviour that is wrong in ordinary use: say who does what and what goes wrong. A document, comment or claim the change makes untrue. Something the item asks for that the change does not do, or that would break unnoticed. Machinery the change adds that nothing in the item asks for and no failure in ordinary use needs: say what to remove. These return the change in any round, wherever they sit.
+- **What returns a change.** Behaviour that is wrong in ordinary use: say who does what and what goes wrong. A document, comment or claim the change makes untrue. Something the item asks for that the change does not do. Machinery the change adds that nothing in the item asks for and no failure in ordinary use needs: say what to remove. These return the change in any round, wherever they sit. Something the item asks for that works but would break unnoticed returns it once, as the test policy beside this one says.
 - **How severe a finding is.** Agents read this code, run it and build on it. So judge a finding by what leaving it costs them and the people they work for, not by how a human team would rank it. Ask three questions:
   1. Can it do harm that cannot be undone?
   2. Will another agent act on it or copy it, and go wrong?
