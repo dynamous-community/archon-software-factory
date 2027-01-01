@@ -573,7 +573,7 @@ Things to know before you rely on it:
 <summary><b>An issue in work shows who has it</b></summary>
 <a name="an-issue-in-work-shows-who-has-it"></a>
 
-**What it does.** When an item is ordered from an issue, the order stage assigns that issue: to whoever added the `factory` label, or, for an order by hand, to the account the factory's credential acts as. With `in_work_label` set, it also adds that label to the issue and removes it when the item ends: its change landed, an operator dropped it or sent it back to shaping, nothing needed to change, or, for an issue that was split, its last member is done. The assignee stays after the item ends.
+**What it does.** When an item is ordered from an issue, the order stage assigns that issue: to whoever added the `factory` label, or, for an order by hand, to the account the factory's credential acts as. A GitHub App is no such account, so an order by hand then assigns nobody. With `in_work_label` set, it also adds that label to the issue and removes it when the item ends: its change landed, an operator dropped it or sent it back to shaping, nothing needed to change, or, for an issue that was split, its last member is done. The assignee stays after the item ends.
 
 **Default.** The issue is assigned, and no label is added.
 
