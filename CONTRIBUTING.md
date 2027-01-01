@@ -18,7 +18,7 @@ archon validate workflows --workflow-source <the clone>
 archon pack bindings archon-software-factory --workflow-source <the clone> --repo <host>/<owner>/<name> --host <host-id> --run-as <user-id> --cwd <the project's checkout> --out <bindings-dir>
 ```
 
-The generated bindings then start every stage from that folder. Keep the folder still while runs are in flight: copy the clone to a second folder, point the bindings at the copy, and update the copy at a quiet moment under `archon hold set`.
+The generated bindings then start every stage from that folder. Keep the folder still while runs are in flight: copy the clone to a second folder, point the bindings at the copy, and update the copy at a quiet moment under `archon hold set --install`.
 
 ## Proving a change
 
