@@ -29,11 +29,6 @@ nodes:
     display: { label: Decides whether to build }
     command: judge
     mutates_checkout: false
-    # An answer that still fails its schema after the provider's own corrections gets one
-    # fresh attempt instead of failing the whole stage. `schema_unmet` retries that and the
-    # transient failures, and not an unknown failure, which is how Claude and Codex report a
-    # reply cut off at the output limit.
-    retry: { max_attempts: 2, on_error: schema_unmet }
     output_format:
       type: object
       additionalProperties: false

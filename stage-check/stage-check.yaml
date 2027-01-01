@@ -263,7 +263,6 @@ nodes:
     command: exhausted
     model: ['@judge', medium]
     mutates_checkout: false
-    retry: { max_attempts: 2, on_error: schema_unmet }
     with:
       last: $verdict.output
       sizes: $sizes.output

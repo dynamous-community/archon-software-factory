@@ -31,7 +31,6 @@ nodes:
     display: { label: Simplify check }
     command: simplify
     mutates_checkout: false
-    retry: { max_attempts: 2, on_error: schema_unmet }
     asks: true
     output_format:
       type: object
