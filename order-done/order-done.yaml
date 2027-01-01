@@ -118,24 +118,12 @@ nodes:
               note: { type: string, description: 'Why it did not land, or what is still open on it. Empty when it landed and nothing is.' }
             required: [key, title, change, ended, note]
         left_open: { type: array, items: { type: string }, description: 'Each thing that was ordered and is not delivered, or is still running. Empty when nothing is.' }
-        sequence:
-          type: array
-          description: 'Every member that landed, in the order they landed, first landed first.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              key: { type: string }
-              behind: { type: integer, description: 'How many of its land runs ended behind.' }
-              behind_after: { type: array, items: { type: string }, description: 'Keys of the other members whose landing put it behind.' }
-              why: { type: string, description: 'Why it landed where it did, in one sentence.' }
-            required: [key, behind, behind_after, why]
         base: { type: string, description: 'The project''s base branch, as you found it. Empty when no shared branch was named.' }
         change: { type: string, description: 'The address of the change that proposes the shared branch against the base branch, opened now or found open. Empty when there is nothing to propose or it could not be opened.' }
         title: { type: string, description: 'The title you proposed it with. Empty when you proposed nothing.' }
         description: { type: string, description: 'The description you proposed it with, as text. Empty when you proposed nothing.' }
         why: { type: string, description: 'When a shared branch was named and `change` is empty: why, and what an operator has to do by hand. Empty otherwise.' }
-      required: [summary, report, members, left_open, sequence, base, change, title, description, why]
+      required: [summary, report, members, left_open, base, change, title, description, why]
 
   # The outcome the bindings route on. `proposed` hands the change to the land gate with
   # the base branch as the branch it lands on; every other outcome starts nothing here.
@@ -173,15 +161,6 @@ nodes:
           const line = `Work order ${read.key}: ${summary}`.replace(/\s+/g, ' ');
           notice(line.length > 300 ? `${line.slice(0, 299)}…` : line, { stage: 'order-done', outcome });
         } catch { /* the result says it too */ }
-      // The conflicts between the order's own members.
-      const sequence = Array.isArray(said?.sequence) ? said.sequence : [];
-      const conflicted = new Set(sequence.flatMap((m: any) =>
-        (m.behind_after ?? []).map((other: any) => [String(m.key), String(other)].sort().join(' '))));
-      const count = (name: string, value: number) => ({ name, unit: 'pairs', subject: read.key || null, kind: 'count', value });
-      const metrics = said ? [
-        { ...count('sf.order_behind_rounds', sequence.reduce((sum: number, m: any) => sum + (Number(m.behind) || 0), 0)), unit: 'rounds' },
-        count('sf.order_conflict_pairs', conflicted.size),
-      ] : [];
       emit({
         outcome,
         summary,
@@ -189,8 +168,6 @@ nodes:
         report: String(said?.report ?? ''),
         members: said?.members ?? read.members ?? [],
         left_open: said?.left_open ?? [],
-        sequence,
-        metrics,
         change,
         land_on: change ? base : '',
         title: String(said?.title ?? ''),
@@ -204,12 +181,11 @@ nodes:
         report: { type: string, description: 'The work order as reported. The land gate reads it as the item.' }
         members: { type: array }
         left_open: { type: array }
-        sequence: { type: array, description: 'The members that landed, first landed first: how often each fell behind, after which members, and why it landed where it did.' }
         change: { type: string, description: 'Where the shared branch is proposed against the base branch. Empty unless proposed.' }
         land_on: { type: string, description: 'The branch that change lands on: the project''s base branch.' }
         title: { type: string }
         description: { type: string }
-      required: [outcome, summary, report, members, left_open, sequence, change, land_on, title, description]
+      required: [outcome, summary, report, members, left_open, change, land_on, title, description]
   # The item has ended: the issue it was ordered from no longer shows it as in work.
   - id: unmark
     display: { label: Takes the in-work label off the issue }

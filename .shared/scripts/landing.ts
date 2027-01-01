@@ -23,7 +23,6 @@
 import { execFileSync } from 'node:child_process';
 import { emit, input, runResult } from 'archon:script';
 import { REGENERATE_IN_MERGE } from '../bring-up-to-date.ts';
-import { complexityLine, withComplexity } from '../complexity-line.ts';
 import { checksWait, elsewhere } from '../checks-wait.ts';
 import { type FullRun, fullRunLine, settled } from '../full-run.ts';
 import { type Merged, readMerged } from '../merged.ts';
@@ -180,8 +179,6 @@ const asked = asks.length ? [
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
 const said = [isHeld ? held.why : '', last.returned, last.stop, merged?.outcome === 'stop' ? merged.said : '', gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
-// The item's complexity, beside every ask this run leaves and in the summary attention shows.
-const complexity = asks.length ? complexityLine() : '';
 emit({
   ...last,
   outcome,
@@ -191,7 +188,7 @@ emit({
   // item's own (onto.ts), and the commit the approval covers (catchup.ts).
   ...(gate ? {} : { land_on: onto === process.env.BASE_BRANCH ? '' : onto, approved: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), ordered: order?.ordered === true }),
   waits,
-  summary: [complexity, summary, runLine].filter(Boolean).join(' '),
+  summary: [summary, runLine].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
   returned: ['land', 'merged', 'landed', 'moved', 'later'].includes(outcome) ? '' : outcome === 'behind' && combinedFailed ? [
@@ -212,7 +209,7 @@ emit({
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
   // `ruled` is the operator ruling carried out instead of an ask, or null.
   ...(gate ? { would, shadow, ruled: carried, lands_after: landsAfter, ...(fullRun ? { full_run: fullRun } : {}), ...gateMetrics() } : {}),
-  asks: withComplexity(asks, complexity),
+  asks,
 });
 
 /** Whether the ask of the run `asking` showed this full run as it stands now. */

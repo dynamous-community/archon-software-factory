@@ -1624,20 +1624,3 @@ bindings:
       change: { result: /change }
       answers: { answers: true }
       asked: { result: "" }
-
-  # Complexity, since 2026-11-25: how complex an item is to get right, judged at triage. Later
-  # asks on the item show it; it starts nothing and changes nothing. (A second judgment after
-  # each build was dropped the same day: it said `involved` for nearly every change.)
-  # It runs as its own workflow so a failure in it can never fail the stage it watches. The
-  # endings it starts on always start another stage too, so starting it never hides an item
-  # that stopped. `overlap: skip`: a skipped start is a missed measurement and nothing more.
-  complexity-after-triage:
-    workflow: complexity
-    resource: complexity
-    capacity: 2
-    overlap: skip
-    run_ended:
-      workflow: triage
-      outcome: [build, narrow]
-    inputs:
-      item: { input: item }
