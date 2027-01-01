@@ -506,7 +506,7 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `split_policy` | When an item is built as several changes, and how a PRD, an epic and a bundle are cut | Split |
 | `build_policy` | What maintainers hold the code of a change to | Build |
 | `review_policy` | What maintainers hold a change to before it lands. The pack's default asks three questions of a finding: can it do harm that cannot be undone, will another agent act on it or copy it and go wrong, does it break what the item promised. Say here what they mean in your project | Build (to read its own change), review, verdict, `inspect` |
-| `test_policy` | What maintainers hold tests to | Test check, `inspect` |
+| `test_policy` | What maintainers hold tests to | Plan, build, test check, `inspect` |
 | `product_policy` | What the project is for, who uses it and how it wants to feel | Product review |
 | `host_policy` | How to read what the host says about a change, and which changes need the [full test run](#a-full-test-run-before-landing) | Host round |
 | `land_policy` | Which ready changes may land without an ask, how a change is merged, what must hold after | Land gate, land, landed check |

@@ -44,7 +44,7 @@ When it is the work-left check's result (it names an `issue` that is still open 
 
 The plan policy is what this project's maintainers hold a design to. Read the pack's default at `$PACK_DIR/policy/plan.md`. Then read the project's own at `$INPUTS.plan_policy`, when one is named there. Where they differ, the project's wins. A policy that names documents means you read them before you choose an option; say which one decided something.
 
-The test policy is what the test check will hold this change's tests to. Read it now, so the first round is not spent on it: the pack's default at `$PACK_DIR/policy/tests.md`, then the project's own at `$INPUTS.test_policy`, when one is named there. Where they differ, the project's wins. Name in the plan only tests that meet it.
+The test policy is what the test check holds this change's tests to. Read it the same way: the pack's default at `$PACK_DIR/policy/tests.md`, then the project's own at `$INPUTS.test_policy`, when one is named there. Name in the plan only tests that meet it.
 
 When the item gives a way to reproduce what it describes, run it before you plan.
 

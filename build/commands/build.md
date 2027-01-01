@@ -28,7 +28,7 @@ When it returns findings, ask first of each one whether the thing it is about ne
 
 The build policy is what this project's maintainers hold the code of a change to. Read the pack's default at `$PACK_DIR/policy/build.md`. Then read the project's own at `$INPUTS.build_policy`, when one is named there. Where they differ, the project's wins.
 
-The test policy is what the test check will hold this change's tests to. Read it now, so the first round is not spent on it: the pack's default at `$PACK_DIR/policy/tests.md`, then the project's own at `$INPUTS.test_policy`, when one is named there. Where they differ, the project's wins. Write only tests that meet it, also where the plan names one that does not, and say in your notes which you left out.
+The test policy is what the test check holds this change's tests to. Read it the same way, before you write a test: the pack's default at `$PACK_DIR/policy/tests.md`, then the project's own at `$INPUTS.test_policy`, when one is named there. When the plan names a test that does not meet it, leave that test out and say so in your notes.
 
 The review policy is what the finished change is held to. Read it the same way: the pack's default at `$PACK_DIR/policy/review.md`, then the project's own at `$INPUTS.review_policy`, when one is named there. It is for reading your change once it is built, not a list to build from. The item decides what the change does, and the policy adds nothing to it: a guard, a test or a sentence that is there only because a check might ask for it is itself more than the item needs.
 
