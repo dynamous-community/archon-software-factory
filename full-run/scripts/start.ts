@@ -99,7 +99,7 @@ function joined(chosen: Waiting[]): { members: Member[]; tree: string; left_out:
   let [onTop, tree] = [tip, ''];
   for (const { item, change, head, since, reds } of chosen) {
     const at = proposedAt(change, head);
-    const next = 'not' in at ? at : merged(onTop, head);
+    const next = 'not' in at ? at : merged(onTop, head, { keep: true });
     if ('not' in next) left_out.push({ item, why: next.not });
     else if ('conflicts' in next) left_out.push({ item, why: `It does not merge on top of ${onto} and the changes before it: ${next.conflicts.join(', ')}.` });
     else {
@@ -111,7 +111,7 @@ function joined(chosen: Waiting[]): { members: Member[]; tree: string; left_out:
 }
 
 function push({ members, tree }: ReturnType<typeof joined>): { name: string; commit: string; members: Member[] } | { refused: string } {
-  const commit = commitOf(tree, tip, ...members.map(member => member.head));
+  const commit = commitOf(tree, [tip, ...members.map(member => member.head)]);
   const name = newBranchName();
   const ran = spawnSync('git', ['push', '-q', 'origin', `${commit}:refs/heads/${name}`], { encoding: 'utf8' });
   return ran.status === 0 ? { name, commit, members } : { refused: ran.stderr.trim() };

@@ -3,6 +3,9 @@
 // parent is the landing branch, each other parent is a change. So git says who is in a run, and
 // the branch's name says which run of the stage made it, whose result holds the run's address.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { HostCommandError, forge, runId, runResult } from 'archon:script';
 import type { FullRun } from './full-run.ts';
 
@@ -85,19 +88,38 @@ export function proposedAt(url: string, at: string): { ref: Ref } | { not: strin
   return { ref };
 }
 
-/** The tree of `commit` merged into `onTop`, with a commit to merge the next one into. */
-export function merged(onTop: string, commit: string): { commit: string; tree: string } | { conflicts: string[] } {
-  const ran = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', onTop, commit], { encoding: 'utf8' });
+/**
+ * An object store of its own for merges that are only tried, on top of the repository's, gone when
+ * the script ends. Trying every pair of 25 waiting changes left about 13,000 loose objects in the
+ * clone, and git then cleaned up after every step (2027-01-02).
+ */
+let aside: NodeJS.ProcessEnv | undefined;
+function triedAside(): NodeJS.ProcessEnv {
+  if (aside) return aside;
+  const objects = mkdtempSync(join(tmpdir(), 'factory-merges-'));
+  process.on('exit', () => rmSync(objects, { recursive: true, force: true }));
+  const others = process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES;
+  const own = git('rev-parse', '--path-format=absolute', '--git-path', 'objects');
+  return aside = { ...process.env, GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: others ? `${own}${delimiter}${others}` : own };
+}
+
+/**
+ * `commit` merged into `onTop`, as a commit to merge the next one into. Only `merged` can read
+ * that commit, unless `keep` writes it to the repository, for a branch that is pushed.
+ */
+export function merged(onTop: string, commit: string, { keep = false } = {}): { commit: string; tree: string } | { conflicts: string[] } {
+  const env = keep ? process.env : triedAside();
+  const ran = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', onTop, commit], { encoding: 'utf8', env });
   const [tree, ...conflicts] = (ran.stdout ?? '').trim().split('\n');
   if (ran.status === 1) return { conflicts };
   if (ran.status !== 0) throw new Error(`git merge-tree ${onTop} ${commit}: ${ran.stderr}`);
-  return { commit: commitOf(tree, onTop, commit), tree };
+  return { commit: commitOf(tree, [onTop, commit], env), tree };
 }
 
 // The message names no change: a host would show the test branch on each one's page.
-export function commitOf(tree: string, ...parents: string[]): string {
-  return git('-c', 'user.name=archon-full-run', '-c', 'user.email=full-run@localhost', 'commit-tree', tree,
-    ...parents.flatMap(parent => ['-p', parent]), '-m', 'Test finished changes together');
+export function commitOf(tree: string, parents: string[], env = process.env): string {
+  return execFileSync('git', ['-c', 'user.name=archon-full-run', '-c', 'user.email=full-run@localhost', 'commit-tree', tree,
+    ...parents.flatMap(parent => ['-p', parent]), '-m', 'Test finished changes together'], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 export type Listed = {
