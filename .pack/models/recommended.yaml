@@ -2,7 +2,7 @@
 # this one file. Their install points every binding at it (`archon pack bindings --config`),
 # so a change here is a change to what they run, and the README links here instead of
 # copying it. Uses two providers, Claude Code and Codex; `claude-only.yaml` needs only the
-# first. A role with no alias here runs on its fallback tier (see the README's Models table).
+# first. A role with no alias here runs on its fallback tier (the table in docs/settings.md).
 aliases:
   # Plan and the first build decide how many rounds follow; a weaker model costs more in fix rounds.
   '@planner': { provider: claude, model: opus }
