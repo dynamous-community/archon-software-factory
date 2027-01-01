@@ -48,7 +48,7 @@ Do these before anything else, and tell the person what you found in a few lines
 
 1. `archon workflow status --json`: which holds are set (`holds`, empty when none: the install
    hold, or a hold on a project or an item), which runs are active,
-   and which have a stalled tool call (`attention`).
+   and what each needs, such as a stalled tool call (`attentionItems`).
 2. `archon workflow attention --json`: every open ask, and every item that nothing moves
    (`kind: stopped`, with the stage, the outcome and why): a run failed and no later run on
    the item has completed, or its last run ended where nothing starts, was cancelled
