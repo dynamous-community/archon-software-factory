@@ -4,11 +4,12 @@
 //
 // A change is an item in flight with an open pull request against the landing branch. `cleared`:
 // its item waits for the land stage to start, which only a land gate's `land`, an operator's
-// answer or a catch-up of such a change leads to. `collides_with` are the changes git cannot merge
+// answer or a catch-up of such a change leads to, and no hold keeps it. `approved` is the commit
+// that was cleared, when the run before says it. `collides_with` are the changes git cannot merge
 // with it; only pairs that touch a common file are tried, since others cannot conflict.
 //
 // Input: `onto`, the landing branch.
-import { emit, forge, input, item } from 'archon:script';
+import { emit, forge, input, item, runResult } from 'archon:script';
 import { fetchedBranch } from '../../.shared/fetched.ts';
 import { type Listed, git, itemsInFlight, merged, startWaits } from '../../.shared/test-branches.ts';
 
@@ -42,7 +43,8 @@ const read = open.map(({ entry, url, head, title, draft }) => {
   const onTip = merged(tip, head);
   return {
     item: entry.item.key, change: url, title, head,
-    cleared: startWaits(entry, 'land'),
+    cleared: cleared(entry),
+    ...(cleared(entry) ? { approved: approvedAt(entry) } : {}),
     draft,
     stage: entry.run ? `${entry.run.pack?.workflow ?? ''} ${entry.run.status} ${entry.run.outcome ?? ''}`.trim() : '',
     run: entry.run?.id ?? '',
@@ -54,6 +56,17 @@ const read = open.map(({ entry, url, head, title, draft }) => {
     onTip: 'conflicts' in onTip ? '' : onTip.commit,
   };
 });
+
+function cleared(entry: InFlight): boolean {
+  return startWaits(entry, 'land') && !entry.waitsOn.some(on => on.on === 'hold');
+}
+
+/** The head the land gate or catch-up read, from the result of the run that led to this landing. */
+function approvedAt(entry: InFlight): string {
+  const result = entry.run ? runResult(entry.run.id).result : null;
+  const value = result?.kind === 'result' ? result.value as { head?: string; approved?: string } | null : null;
+  return value?.approved || value?.head || '';
+}
 
 const collides: Record<string, string[]> = Object.fromEntries(read.map(one => [one.item, []]));
 read.forEach((a, i) => read.slice(i + 1).forEach(b => {
