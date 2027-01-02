@@ -4,12 +4,10 @@
 //
 // A change's own diff is `git diff <merge base>...<commit>`: the merge base is the newest
 // commit of the landing branch the change contains, so a merge of the landing branch into
-// the change adds none of the branch's own work. A diff from the commit the work was cut
-// from, as the engine records a run's `changeSize`, counts every commit of the landing
-// branch merged in since; that is why it is not read here.
+// the change adds none of the branch's own work.
 //
-// It measures the change at the end of each delivery run on the item since it was last
-// planned (the commit the engine recorded for that run), and at `head`, the change now.
+// The engine measured it that way at the end of each delivery run on the item since it was
+// last planned (`changeSize`, null when it recorded none); this measures it at `head`, now.
 //
 // Inputs: `onto`, the landing branch; `head`, optional, the commit to measure now (the
 // checkout's HEAD when empty). Reads the item and git; writes nothing.
@@ -52,10 +50,6 @@ const planned = done.filter(run => run.pack?.workflow === 'plan').map(run => run
 const runs = done
   .filter(run => run.pack?.workflow?.startsWith('stage-') && run.startedAt > planned)
   .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
-  .map(run => {
-    // The commit the run ended at, as the engine recorded it; null when it recorded none.
-    const at = run.resultCommit ?? run.changeSize?.commit ?? null;
-    return { workflow: run.pack?.workflow ?? '', outcome: run.outcome ?? '', size: at ? measure(at) : null };
-  });
+  .map(run => ({ workflow: run.pack?.workflow ?? '', outcome: run.outcome ?? '', size: run.changeSize ?? null }));
 
 emit({ onto, runs, now: measure(input('head').trim() || git('rev-parse', 'HEAD')) });

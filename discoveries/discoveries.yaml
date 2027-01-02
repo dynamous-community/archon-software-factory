@@ -29,13 +29,14 @@ display:
   story: The factory looked for other work it noticed
 
 nodes:
-  # An empty list is the common case: most deliveries notice nothing. Count the entries so
-  # the manager is not started to say so.
+  # Count what there is to judge, what the host readings declined too, so the manager is not
+  # started to say that there was nothing.
   - id: intake
     display: { label: Collect what agents noticed }
     runtime: bun
     with:
       discoveries: $INPUTS.discoveries
+      host: $INPUTS.host
     script: |
       import { input } from 'archon:script';
       const text = input('discoveries').trim();
@@ -45,6 +46,8 @@ nodes:
         if (Array.isArray(parsed)) entries = parsed.length;
         else if (parsed === null) entries = 0;
       } catch {}
+      const rounds: { result?: { declined?: unknown[] } | null }[] = JSON.parse(input('host') || '[]');
+      entries += rounds.flatMap(round => round.result?.declined ?? []).length;
       console.log(JSON.stringify({ entries }));
 
   - id: drain

@@ -54,7 +54,7 @@ emit(found.state === 'not_started' ? notStarted(found.said)
 
 function begin(facts: Extract<Found, { state: 'choose' }>, choice: Choice) {
   const chosen = checked(facts, choice);
-  // A name starts with its time. The newest one may also be gone by now: a landing sweeps the branches of ended runs.
+  // A name starts with its time.
   if ((testBranches()[0]?.name ?? '') > facts.newest) throw new Error('Another full run was made since this stage looked. Run the stage again: it reads the new one first.');
   const mine = proposedAt(change, head);
   if ('not' in mine) return notStarted(mine.not);
