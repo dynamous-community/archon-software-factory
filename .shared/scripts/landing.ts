@@ -4,8 +4,7 @@
 // `returns.options`. The merge and the landing branch are recorded on the item by the
 // engine, when the land stage's `archon forge pr.merge` is applied.
 //
-// Inputs: `landing`, land only, what the last land run on the item ended with; `order`, land only, the
-// landing order the operator accepted; `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
+// Inputs: `landing`, land only, what the last land run on the item ended with; `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
 // where the change is proposed; `delivered`, gate only, what the host round ended with, with the project's full test run in its `full_run`; `land_gate`, gate only, the pack
 // setting of that name; `unchecked`, gate only, the commits on the head no approving check
 // read (unchecked.ts); `ruling`, gate only, the operator's last answer on landing and whether it
@@ -73,9 +72,6 @@ const held = gate ? null : parse('held');
 const already: Merged | null = gate ? null : parse('already');
 // Land only: the change on the host is not at the approved commit, so nothing was checked or merged.
 const pushed = !gate && parse('combined')?.result === 'pushed';
-// Land only: the landing order the operator accepted (land/scripts/order.ts). `later` holds the
-// item, and catch-up starts when the hold ends.
-const order = gate ? null : parse('order');
 const isHeld = held?.outcome === 'held';
 const BRANCH_WAIT_MINUTES = 24 * 60;
 // Land only: the change's checks are still running. It waits on them at the pull request's
@@ -91,10 +87,10 @@ const waited = !waiting ? { waits: [], why: '' } : waitAt ? waitElsewhere(waitAt
 const waits = isHeld
   ? [{ event: 'branch-green', about: { branch: String(held.branch) }, subject: null, since_commit: String(held.at), within_minutes: BRANCH_WAIT_MINUTES }]
   : waited.waits;
-const decided = gate ? (carried ? 'land' : shadow || unapproved || unproved ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : order && order.outcome !== 'go' ? String(order.outcome) : pushed ? 'moved' : String(merged?.outcome ?? last.outcome ?? '');
+const decided = gate ? (carried ? 'land' : shadow || unapproved || unproved ? 'ask' : would) : already?.merged ? 'landed' : isHeld ? 'held' : pushed ? 'moved' : String(merged?.outcome ?? last.outcome ?? '');
 const ended = decided === 'waiting' && !waits.length ? 'ask' : decided;
 // An outcome that a binding hands on to the next stage leaves no ask.
-const follows = (name: string) => ['land', 'merged', 'landed', 'moved', 'later', 'behind', 'returned', 'waiting', 'held'].includes(name);
+const follows = (name: string) => ['land', 'merged', 'landed', 'moved', 'behind', 'returned', 'waiting', 'held'].includes(name);
 // Before anyone is asked: the change may have merged while the stage ran, or by our own merge
 // that the forge did not confirm. After such a merge the forge can lag, so it is read a few times.
 const READS = merged?.outcome === 'stop' ? 4 : 1;
@@ -158,17 +154,8 @@ if (!handsOn && left.length === 0) {
     artifacts: [],
   });
 }
-// Gate only: the open changes that should land before this one. An answer `land` accepts them,
-// and the land stage keeps the order. Only an ask shows it, so only an ask hands it on.
-const landsAfter = gate && left.length ? [...new Set((last.lands_after ?? []).map((url: unknown) => String(url).trim()))].filter(url => url && url !== change) : [];
-const inOrder = !landsAfter.length ? '' : [
-  '**Landing order.** This change lands after:',
-  ...landsAfter.map(url => `- ${url}`),
-  '',
-  'An answer `land` accepts this order: the land stage holds the item until each of them has merged, and then lands this change. To land it sooner after that, withdraw the hold (`archon hold list` shows it).',
-].join('\n');
 const runLine = fullRun ? fullRunLine(fullRun, change, readHead) : '';
-const asks = left.map(a => ({ ...a, context: [unapproved, runLine, a.context, inOrder, unread, shadowed].filter(Boolean).join('\n\n') }));
+const asks = left.map(a => ({ ...a, context: [unapproved, runLine, a.context, unread, shadowed].filter(Boolean).join('\n\n') }));
 
 // What the builder reads beside the operator's answer when the answer sends the change
 // back: the answer carries only the question, the words and the option chosen, so the
@@ -186,12 +173,12 @@ emit({
   head: readHead,
   // Land only, for the stages the change comes back to: its landing branch when it is not the
   // item's own (onto.ts), and the commit the approval covers (catchup.ts).
-  ...(gate ? {} : { land_on: onto === process.env.BASE_BRANCH ? '' : onto, approved: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), ordered: order?.ordered === true }),
+  ...(gate ? {} : { land_on: onto === process.env.BASE_BRANCH ? '' : onto, approved: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }),
   waits,
   summary: [summary, runLine].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
-  returned: ['land', 'merged', 'landed', 'moved', 'later'].includes(outcome) ? '' : outcome === 'behind' && combinedFailed ? [
+  returned: ['land', 'merged', 'landed', 'moved'].includes(outcome) ? '' : outcome === 'behind' && combinedFailed ? [
     `The change is proposed at ${change}`,
     `It was approved, but merged into its landing branch as it is now, the tree fails the project's combined-tree check:\n\n${said}`,
     `Merge the landing branch into the change's branch, then fix what the check shows, and nothing more. ${REGENERATE_IN_MERGE} Do not rebase and do not force-push. Commit and push it to where the change is proposed. The change then goes through the host round and the land gate again, because it changed.`,
@@ -208,7 +195,7 @@ emit({
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
   // `ruled` is the operator ruling carried out instead of an ask, or null.
-  ...(gate ? { would, shadow, ruled: carried, lands_after: landsAfter, ...(fullRun ? { full_run: fullRun } : {}), ...gateMetrics() } : {}),
+  ...(gate ? { would, shadow, ruled: carried, ...(fullRun ? { full_run: fullRun } : {}), ...gateMetrics() } : {}),
   asks,
 });
 

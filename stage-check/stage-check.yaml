@@ -77,7 +77,6 @@ display:
   phases:
     - label: Prepare
       cards:
-        - { title: Read the base, text: Reads the commit the change is checked against, icon: git-branch, kind: script, covers: [base] }
         - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
         - { title: What changed, text: "In a later round, reads which files the change's own lines changed in since the last round's commit, and which checks read them", icon: git-compare, kind: script, covers: [scope] }
     - label: Check
@@ -100,22 +99,16 @@ display:
   results: { round: /round, change: /change }
 
 nodes:
-  # The commit this change sits on, read after the builder's last commit: a builder
-  # may move its branch onto newer work, and the checks must compare against that.
   # The branch the change lands on.
   - id: onto
     display: { label: Reads the landing branch }
     bash: |
       echo "$BASE_BRANCH"
 
-  - id: base
-    display: { label: Reads the base commit }
-    bash: |
-      git merge-base HEAD "origin/$BASE_BRANCH" 2>/dev/null || git merge-base HEAD "$BASE_BRANCH"
-
   # The change's own size against its merge base with the landing branch, at the end of
   # each delivery run since the item was last planned and now, for the verdict and the
-  # exhausted ask.
+  # exhausted ask. `now.base` is the commit the change sits on, read after the builder's last
+  # commit: a builder may move its branch onto newer work, and the checks compare against that.
   - id: sizes
     display: { label: Reads the change's sizes }
     depends_on: [onto]
@@ -159,12 +152,12 @@ nodes:
   # as this run's inputs, from the result of the build run that ended before it.
   - id: review
     include: review
-    depends_on: [base, scope]
+    depends_on: [sizes, scope]
     when: "$scope.output.review == 'run'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
-      base: $base.output
+      base: $sizes.output.now.base
       review_policy: $INPUTS.review_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
@@ -173,12 +166,12 @@ nodes:
 
   - id: tests
     include: tests
-    depends_on: [base, scope]
+    depends_on: [sizes, scope]
     when: "$scope.output.tests == 'run'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
-      base: $base.output
+      base: $sizes.output.now.base
       test_policy: $INPUTS.test_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
@@ -187,12 +180,12 @@ nodes:
 
   - id: product
     include: product
-    depends_on: [base, scope]
+    depends_on: [sizes, scope]
     when: "$scope.output.product == 'run'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
-      base: $base.output
+      base: $sizes.output.now.base
       product_policy: $INPUTS.product_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply

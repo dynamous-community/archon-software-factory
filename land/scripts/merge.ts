@@ -10,8 +10,8 @@
 // run the operator's answer named.
 // Outcomes: `landed` (with the landed commit); `waiting`, the change was a draft and was taken
 // out of draft, so its checks run first; `moved`, the landing branch moved past the
-// checked base and nothing was merged; `stop`, nothing checked the change, or the forge
-// refused or could not confirm the merge, with what it said and, for a refusal, its typed
+// checked base and nothing was merged; `stop`, nothing checked the change, the pull request
+// targets another branch, or the forge refused or could not confirm the merge, with what it said and, for a refusal, its typed
 // kind in `refusal`.
 //
 // After a merge the forge confirmed, the change's head branch is deleted, so merged branches
@@ -51,13 +51,18 @@ function land() {
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') throw new Error(`merge: ${change} names no pull request on the forge`);
   const ref = { repo: where.repo, number: where.subject.number };
+  const { pr } = forge('pr.view', { selector: { kind: 'number', ref } });
+  // The combined tree was built on `onto`; the forge merges into whatever the pull request targets.
+  if (pr.base !== onto)
+    return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
+      said: `Nothing was merged: the pull request targets ${pr.base}, and this change lands on ${onto}.` };
   // A cleared change can still be a draft: the host round keeps one when an answer says so.
   // The land stage owns leaving draft. A draft's checks may never have run (CI often skips
   // drafts), so it is taken out of draft here and the stage waits for the checks that starts,
   // instead of merging what nothing ran on. `land-after-checks` starts it again when they settle.
   // When the host starts none, nothing would ever settle: the change then merges on the combined
   // tree, when that passed the project's own command.
-  if (forge('pr.view', { selector: { kind: 'number', ref } })?.pr.is_draft === true) {
+  if (pr.is_draft === true) {
     forge('pr.ready', { ref });
     if (combined.result !== 'passed' || startsChecks(ref, head))
       return { outcome: 'waiting', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,

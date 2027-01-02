@@ -24,22 +24,28 @@ const git = (...args: string[]) => {
   return { ok: ran.exitCode === 0, out: ran.stdout.toString(), err: ran.stderr.toString().trim() };
 };
 
-// The lines `head` adds and removes on top of `onto`, as `file\t+line` entries.
-function ownLines(head: string, onto: string): { lines: string[] } | { error: string } {
+// What `head` does to each file on top of `onto`: its lines in the order the diff gives them, since
+// the same lines in another order can do something else.
+function ownLines(head: string, onto: string): { files: Map<string, string[]> } | { error: string } {
   const base = git('merge-base', head, onto);
   if (!base.ok) return { error: `no common commit of ${head} and ${onto}: ${base.err}` };
-  const diff = git('diff', '--no-color', '--no-ext-diff', '-U0', base.out.trim(), head);
+  const diff = git('diff', '--no-color', '--no-ext-diff', '--full-index', '-U0', base.out.trim(), head);
   if (!diff.ok) return { error: diff.err };
-  const lines: string[] = [];
+  const files = new Map<string, string[]>();
   let file = '';
+  let content = '';
+  const add = (line: string) => files.set(file, [...(files.get(file) ?? []), line]);
   for (const line of diff.out.split('\n')) {
     if (line.startsWith('diff --git ')) file = line.slice(11).split(' b/').pop() ?? '';
-    else if (line.startsWith('+++ ') || line.startsWith('--- ') || line.startsWith('@@') || line.startsWith('index ')) continue;
-    else if (line.startsWith('+') || line.startsWith('-') || line.startsWith('Binary files ')) lines.push(`${file}\t${line}`);
+    else if (line.startsWith('index ')) content = line.slice(6).split(' ')[0].split('..')[1] ?? '';
+    else if (line.startsWith('+++ ') || line.startsWith('--- ') || line.startsWith('@@')) continue;
+    else if (line.startsWith('+') || line.startsWith('-')) add(line);
+    // A binary file has no lines: the id of its content says what the change makes it.
+    else if (line.startsWith('Binary files ')) add(`binary ${content}`);
     // Mode changes, renames and new or deleted files are part of the change too.
-    else if (/^(old mode|new mode|new file mode|deleted file mode|rename from|rename to) /.test(line)) lines.push(`${file}\t${line}`);
+    else if (/^(old mode|new mode|new file mode|deleted file mode|rename from|rename to) /.test(line)) add(line);
   }
-  return { lines };
+  return { files };
 }
 
 /**
@@ -54,11 +60,9 @@ export function ownDiffers(before: string, after: string, onto: string): { files
   const is = ownLines(after, onto);
   if ('error' in was) return was;
   if ('error' in is) return is;
-  const count = (list: string[]) => list.reduce((seen, line) => seen.set(line, (seen.get(line) ?? 0) + 1), new Map<string, number>());
-  const a = count(was.lines), b = count(is.lines);
-  const differs = new Set([...a.keys(), ...b.keys()].filter(line => a.get(line) !== b.get(line)).map(line => line.split('\t')[0]));
-  const touched = new Set(is.lines.map(line => line.split('\t')[0]));
-  return { files: [...differs].filter(file => touched.has(file)), dropped: [...differs].filter(file => !touched.has(file)) };
+  const differs = [...new Set([...was.files.keys(), ...is.files.keys()])]
+    .filter(file => was.files.get(file)?.join('\n') !== is.files.get(file)?.join('\n'));
+  return { files: differs.filter(file => is.files.has(file)), dropped: differs.filter(file => !is.files.has(file)) };
 }
 
 /**
