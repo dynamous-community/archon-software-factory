@@ -18,7 +18,8 @@
 // hangs is not tried again: it may have started one. An operator is asked at the land gate.
 //
 // Outcomes: `waiting`, with a wait at the commit the run tests, for the host round when this change
-// is in the run (`tested`) and else for this stage (`turn`); `behind`, the change conflicts with
+// is in the run (`tested`) and else for this stage (`turn`); `started`, the same when this stage
+// started that run, which starts a round of the merge queue; `behind`, the change conflicts with
 // the landing branch; `not_started`, with the reason in the record, which the host round and the
 // land gate pass on. Inputs: `found`, `chosen`, empty when nothing was to choose; `command`;
 // `change`; `onto`, the landing branch; `rounds`, every host round on the item.
@@ -73,7 +74,7 @@ function begin(facts: Extract<Found, { state: 'choose' }>, choice: Choice) {
   const left = waitAt(commit, members.some(member => member.item === key) ? 'tested' : 'turn');
   const started = start(name, commit);
   return 'not' in started ? notStarted(started.not)
-    : { ...waiting(left, commit, started.url, members, left_out.find(one => one.item === key)?.why), left_out };
+    : { ...waiting(left, commit, started.url, members, left_out.find(one => one.item === key)?.why), outcome: 'started', left_out };
 }
 
 /** The chosen changes with their facts. Throws on a choice the rules of a run forbid. */

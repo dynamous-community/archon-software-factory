@@ -110,6 +110,15 @@ inputs:
       backlog drain should take now and what never, or points at the direction
       document and open epics that do. Relative to the project, or absolute.
       Empty means the pack's default applies alone.
+  merge_queue:
+    type: enum
+    values: ["off", advise, act]
+    default: "off"
+    description: >-
+      Who decides the order in which finished changes land. `off` (the default): each lands
+      as soon as it may. `advise`: each time a full test run starts, an agent looks at every
+      change on its way and records which should land first and which should wait. `act`: it
+      also sets those holds and that priority itself. It never lands a change or answers for you.
   drain:
     type: enum
     values: ["off", shadow, ask, auto]
@@ -836,6 +845,16 @@ bindings:
       change: { input: change }
       returned_before: { input: returned_before }
       builder_reply: { input: builder_reply }
+  # A full run has just started, so the next landings are as far off as they get: the merge queue
+  # decides their order meanwhile. `overlap: skip`: one round at a time.
+  merge-queue-after-full-run:
+    workflow: land-queue
+    resource: land-queue
+    capacity: 1
+    overlap: skip
+    run_ended:
+      workflow: full-run
+      outcome: started
   # `tested`: the run this change is in has finished, and the host round reads it.
   stage-host-after-full-run:
     workflow: stage-host

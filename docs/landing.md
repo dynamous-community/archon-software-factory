@@ -37,6 +37,19 @@ How it goes: one run at a time. Changes that become ready meanwhile gather, and 
 
 A run with no check at all after 180 minutes leaves its changes as `overdue_wait`. Start the `full-run` stage on those items by hand.
 
+## The merge queue
+
+Finished changes land one after the other, as each becomes ready. When many are on their way, the order matters: every landing can put the others behind, and a large change that keeps falling behind is rebuilt again and again. With `merge_queue`, an agent decides the order:
+
+```yaml
+settings:
+  merge_queue: advise   # off, advise or act
+```
+
+Each time a full test run starts, it looks at every change on its way and at everything else you have ordered: how hard a change is to redo, how likely it is right, what it collides with and what waits for it. With `advise` it only records its decision, as the result of its `land-queue` run. With `act` it also holds an item until the change it collides with has landed, and gives priority. Its holds carry the name `merge queue`, end by themselves, and you can withdraw them.
+
+It lands nothing and answers nothing. Your land policy still decides what may land, and every check before a landing stays. It needs a full test run, because that is what starts it. Start with `advise` and read a few of its decisions first.
+
 ## Before the merge
 
 - The land stage builds the tree that would land, the landing branch as it is now with the change merged in, and runs the command your land policy names on it. Without one, it relies on the checks at the change's head.
