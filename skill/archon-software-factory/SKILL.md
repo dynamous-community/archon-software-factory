@@ -44,7 +44,7 @@ kept:
 | You need | Read |
 |---|---|
 | What needs someone now, and the commands that help | `archon workflow attention` |
-| Where one item is, and what it waits for | `archon workflow runs --item <key>` |
+| Where one item is, and what it waits for | `archon item get --project <owner>/<name> --item <key>` |
 | Why a stage decided what it did | `archon workflow get <run-id> --json`, and the factory's report on the pull request |
 | What each stage does and why | `how-it-works.md` in the pack's folder |
 | Which outcome starts which stage, and whether that rule is active here | `archon pack graph dynamous-community.archon-software-factory` |
