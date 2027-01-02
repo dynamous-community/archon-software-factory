@@ -23,15 +23,16 @@ display:
         - { title: Merge queue, text: "Decides what lands now, in which order, what waits and what goes back", icon: list-ordered, kind: agent, covers: [decide] }
 
 nodes:
+  # Runs with `off` too: a run in which no step completes counts as failed.
   - id: onto
     display: { label: Reads the landing branch }
-    when: "$INPUTS.merge_queue != 'off'"
     bash: |
       echo "$BASE_BRANCH"
 
   - id: facts
     display: { label: Reads every change on its way }
     depends_on: [onto]
+    when: "$INPUTS.merge_queue != 'off'"
     runtime: bun
     mutates_checkout: false
     script: facts
