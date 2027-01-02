@@ -238,6 +238,7 @@ None of these is needed, and each works when you turn it on or call it.
 | Labels and CI noticed at once, not at the next read | Webhooks: `archon docs guides/event-sources#receive-github-webhooks` |
 | A review of someone else's pull request, and landing it | [Pull requests from outside](docs/landing.md#pull-requests-from-outside) |
 | Your full tests before a change lands | [Full test run](docs/landing.md#a-full-test-run-before-landing) |
+| An agent that decides the order finished changes land in | [Merge queue](docs/landing.md#the-merge-queue) |
 | Work chosen from the backlog | [Drain](docs/settings.md#drain-the-backlog) |
 | Several items in one order, one branch for them, or a PRD cut by hand | [Orders](docs/orders.md) |
 | An urgent item first, also when it is already ordered | `archon item priority-set --project <project> --item <key>` |

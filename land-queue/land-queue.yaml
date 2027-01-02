@@ -1,15 +1,11 @@
 name: land-queue
 description: |
-  Shadow. An agent looks at every change on its way to the landing branch and decides which of
-  the cleared ones land together now, in which order, which wait, and which go back to their
-  builder. Nothing is pushed, tested or merged.
+  The merge queue. An agent looks at every change on its way to the landing branch and decides
+  which land first, which wait, and which go back to their builder. With `merge_queue: act` it
+  sets the holds and the priority for that; with `advise` it only records it. It pushes, tests
+  and merges nothing.
 
 model: ['@land-gate', large]
-
-inputs:
-  size:
-    default: "5"
-    description: How many changes one round may land. A whole number.
 
 observes: true
 returns: { node: decide, summary: why }
@@ -17,7 +13,7 @@ returns: { node: decide, summary: why }
 display:
   label: Merge queue
   short: "What lands next?"
-  blurb: "Looks at every finished change at once and decides what lands together, in which order, and what waits. A rehearsal: it merges nothing."
+  blurb: "Looks at every finished change at once and decides what lands together, in which order, and what waits. It merges nothing itself."
   phases:
     - label: Look
       cards:
@@ -29,6 +25,7 @@ display:
 nodes:
   - id: onto
     display: { label: Reads the landing branch }
+    when: "$INPUTS.merge_queue != 'off'"
     bash: |
       echo "$BASE_BRANCH"
 
@@ -61,7 +58,7 @@ nodes:
       properties:
         land:
           type: array
-          description: 'The changes that land in this round, in order.'
+          description: 'The changes that land now, in order.'
           items:
             type: object
             additionalProperties: false
@@ -82,6 +79,6 @@ nodes:
             properties: { change: { type: string }, adapt_to: { type: array, items: { type: string }, description: 'The address of each change it has to take in.' }, note: { type: string, description: 'For its builder: what to change and why.' } }
             required: [change, adapt_to, note]
         coming: { type: string, description: 'What you protect or prepare for among the changes that are not cleared yet. Empty when nothing.' }
-        doubts: { type: string, description: 'What could make this round red, and which change you would take out first.' }
+        doubts: { type: string, description: 'What could still break the branch, and which change you would take out first. Say what you only suspect.' }
         why: { type: string, description: 'The thinking behind the round, in a few sentences an operator can follow.' }
       required: [land, wait, send_back, coming, doubts, why]
