@@ -30,7 +30,7 @@ An order that names only a `key` orders that item again, from its own last order
 }
 ```
 
-Each member becomes an item of its own, recorded as part of `wo-12`, and goes through triage like any other. Firing the same order again orders only the members that were not ordered before. `archon workflow runs --item wo-12` names the members that keep the order open.
+Each member becomes an item of its own, recorded as part of `wo-12`, and goes through triage like any other. Firing the same order again orders only the members that were not ordered before. `archon item get --project <owner>/<name> --item wo-12` names the members that keep the order open.
 
 ## Work that lands together on its own branch
 

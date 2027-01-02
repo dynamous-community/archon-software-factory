@@ -139,7 +139,7 @@ Each piece of work is an **item**, and each step is a **stage**: one Archon run 
 
 ```bash
 archon item order --url https://github.com/<owner>/<name>/issues/123
-archon workflow runs --item issue-123      # where it is, run in the project's checkout
+archon item get --project <owner>/<name> --item issue-123      # where it is
 ```
 
 Hand over large work whole: the factory decides whether to cut a PRD or an epic into pieces, and keeps them connected. Add `--input text="..."` for what the issue does not say, and `--priority` to put it first. Editing the issue afterwards does not change the item; say it in an answer.
@@ -252,7 +252,7 @@ None of these is needed, and each works when you turn it on or call it.
 
 <a name="when-nothing-starts"></a>
 
-Start with `archon workflow attention` and `archon workflow runs --item <key>`, in the project's checkout. They say what an item waits for and print the commands that help. `archon docs getting-started/operate` explains each entry, and `archon docs guides/starts` why a start has not run. What is particular to the factory:
+Start with `archon workflow attention` and `archon item get --project <owner>/<name> --item <key>`. They say what an item waits for and print the commands that help. `archon docs getting-started/operate` explains each entry, and `archon docs guides/starts` why a start has not run. What is particular to the factory:
 
 | You see | Do this |
 |---|---|
