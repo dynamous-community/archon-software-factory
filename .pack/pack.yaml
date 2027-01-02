@@ -42,6 +42,18 @@ inputs:
       Path to the project's own review policy, a document that says what its
       maintainers hold a change to before it lands. Relative to the project, or
       absolute. Empty means the project has none and the pack's default applies alone.
+  send_back:
+    section: Policies
+    default: >-
+      Another round costs a build and a full check by everyone, so send a change back only when
+      landing it as it is would cost more than that: somebody who uses it, or an agent that acts
+      on what it says, gets a wrong result or is led to do the wrong thing, the item does not
+      get what it promised, or the same rule is now decided in two places. What works today and
+      is only unproven, wordy or not as tidy as it could be is a note.
+    description: >-
+      What is worth another round, in your own words. The verdict reads it after the review
+      policy: what it does not send back stays on the report as a note. Empty sends back
+      everything the review policy makes a finding.
   test_policy:
     section: Policies
     file: true
