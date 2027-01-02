@@ -32,7 +32,7 @@ const onto = input('onto').trim();
 const tip = landingTip(onto);
 const landing = JSON.parse(input('landing') || 'null');
 const before = String(landing?.approved ?? '');
-const moved = landing?.outcome === 'moved' || landing?.outcome === 'later';
+const moved = landing?.outcome === 'moved';
 if (moved && change) takeIn();
 const after = git('rev-parse', 'HEAD');
 

@@ -53,7 +53,7 @@ What must hold:
   - Still running, or started and not listed yet: end `waiting`. When checks at the change's head are running too, wait for those first and leave `wait_at` empty.
   - It failed because of the change: end `returned`. It failed for another reason, was cancelled, does not exist, or ran on a commit without the change's head: end `ask`, and say what you read.
   - It passed: the condition is met.
-  A condition about anything else that is not met yet, and that no check reports, is an `ask` that says what is missing. The landing order an ask of the gate proposed is not such a condition: it was kept before you started. Never merge on a condition you could not establish.
+  A condition about anything else that is not met yet, and that no check reports, is an `ask` that says what is missing. Never merge on a condition you could not establish.
 - A change still in draft is not a reason to stop: its checks may not have run, because drafts often skip them. When the only thing missing is checks a draft never ran, end `merge`. The merge step takes it out of draft, and the stage waits for the checks that starts before anything merges. When the host starts none, the change merges on the combined tree that passed.
 - A pull request that was already merged when this stage began never reaches you: a step before you records it as landed.
 - Change nothing on the host, and nothing in the checkout.

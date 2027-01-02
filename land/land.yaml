@@ -81,7 +81,6 @@ display:
     behind: { label: behind its branch, story: Merging found it behind its landing branch and sent it back to the builder }
     held: { label: waiting for a green branch, story: "The landing branch is red, so the change waits for it to be green and lands then; its repair lands meanwhile" }
     landed: { label: merged, story: The factory merged it }
-    later: { label: lands later, story: "The change lands after others, as you accepted; it waits until they have merged" }
     moved: { label: branch moved, story: "The landing branch moved after the combined check, or the change is not at the approved commit any more, so nothing was merged and catch up reads the change" }
     returned: { label: returned, story: Merging sent it back to the builder }
     waiting: { label: waiting on CI, story: "Merging found the change's checks still running and waits for them; it starts again when they settle" }
@@ -91,7 +90,6 @@ display:
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
         - { title: Already merged, text: "Ends the landing as landed when the change is already merged, and records that merge", icon: git-merge, kind: script, covers: [already] }
-        - { title: Landing order, text: "Holds the change until the ones you agreed land first have merged", icon: list-ordered, kind: script, covers: [order] }
         - { title: Check command, text: "Reads the land policy as the landing branch has it now: the command for the combined tree, and the checks that must hold on the branch", icon: book-open, kind: agent, covers: [policy, command] }
         - { title: Red branch, text: "While the landing branch is red, lands only its repair; any other change waits until the branch is green", icon: circle-alert, kind: script, covers: [hold] }
     - label: Merge
@@ -136,26 +134,10 @@ nodes:
         why: { type: string }
       required: [change, merged, commit, why]
 
-  # The order the operator accepted with `land`: held until the changes before it have merged.
-  - id: order
-    display: { label: Keeps the accepted landing order }
-    depends_on: [already]
-    when: "$already.output.merged == false"
-    runtime: bun
-    script: order
-    mutates_checkout: false
-    output_format:
-      type: object
-      properties:
-        outcome: { type: string, enum: [go, later, ask] }
-        ordered: { type: boolean, description: 'Whether this run dealt with an accepted order. A later one leaves it alone.' }
-        why: { type: string }
-      required: [outcome, ordered, why]
-
   - id: policy
     display: { label: Reads the land policy on the landing branch }
-    depends_on: [onto, order]
-    when: "$order.output.outcome == 'go'"
+    depends_on: [onto, already]
+    when: "$already.output.merged == false"
     runtime: bun
     script: policy
     mutates_checkout: false
@@ -289,10 +271,10 @@ nodes:
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the merge's answer }
-    depends_on: [onto, already, order, hold, land, merge]
+    depends_on: [onto, already, hold, land, merge]
     # The merge node is skipped unless the agent decided to merge, the agent when the change is
-    # not at the approved commit, everything after the hold when the branch is red, and
-    # everything after the order when the change lands later; a failed one skips this.
+    # not at the approved commit, and everything after the hold when the branch is red; a
+    # failed one skips this.
     trigger_rule: none_failed_min_one_success
     runtime: bun
     script: landing
@@ -302,7 +284,6 @@ nodes:
       merged: { from: $merge.output, if_skipped: "" }
       combined: { from: $combined.output, if_skipped: "" }
       held: { from: $hold.output, if_skipped: "" }
-      order: { from: $order.output, if_skipped: "" }
       already: $already.output
       change: $INPUTS.change
       onto: $onto.output
@@ -314,15 +295,14 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [landed, moved, later, behind, returned, waiting, stop, ask, held] }
+        outcome: { type: string, enum: [landed, moved, behind, returned, waiting, stop, ask, held] }
         change: { type: string }
         summary: { type: string }
         returned: { type: string, description: 'What goes back to the builder: why the change did not land.' }
         noticed: { type: array, description: 'What the checks noticed that this change did not cause. The discoveries stage starts from it when the change has landed.' }
         land_on: { type: string, description: 'The branch the change lands on when it is not the item''s own, else empty. The stages it comes back to read it.' }
         approved: { type: string, description: 'The commit the approval covers: this run''s checkout. Catch-up compares with it.' }
-        ordered: { type: boolean, description: 'Whether this run dealt with an order the operator accepted.' }
-      required: [outcome, change, summary, returned, noticed, land_on, approved, ordered]
+      required: [outcome, change, summary, returned, noticed, land_on, approved]
   # The item has ended: the issue it was ordered from no longer shows it as in work.
   - id: unmark
     display: { label: Takes the in-work label off the issue }
