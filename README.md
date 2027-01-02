@@ -206,6 +206,7 @@ A stage reads the pack's default in [`policy/`](policy/) first and then the proj
 | `plan_policy`, `build_policy` | What a design, and the code of a change, are held to |
 | `split_policy` | When an item is cut, and how |
 | `review_policy` | What must send a change back. The default asks three questions: can it do harm that cannot be undone, will an agent act on it or copy it and go wrong, does it break what the item promised |
+| `send_back` | What is worth another round, in one or two sentences of your own. The default sends back what gives somebody a wrong result, breaks a promise of the item or decides one rule in two places; the rest stays on the report as a note. `""` sends back every finding |
 | `test_policy` | Which tests a change needs |
 | `product_policy` | What the product is for and how it should feel |
 | `host_policy` | How to read CI and reviews, and which changes need the full test run |

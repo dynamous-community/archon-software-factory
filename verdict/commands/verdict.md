@@ -44,6 +44,12 @@ $INPUTS.earlier_rounds
 
 Read them before you sort. Look for what was already decided, and for what came back before. A thing an operator already ruled on is sorted by that ruling. A finding that comes back in the same kind as one returned and fixed before, say so: it is the strongest signal a maintainer has. When it is still a finding after you sorted, write it the way `$PACK_DIR/.shared/came-back.md` says.
 
+Of what the rules above leave as a finding, how much goes back is this project's choice, and here it decides over the policies too. When the line is empty, all of it goes back:
+
+> $INPUTS.send_back
+
+What this does not send back is a note, with its evidence kept and its reason named. It only ever keeps something from going back: what is a note by the rules above, or was a note to the reviewer, stays one.
+
 Sort by what the report itself says: who meets the fault and how, what was run, what leaving it costs. When a report does not say enough to tell a finding from a note, it is a finding. A check that sorted something itself, such as the test check's notes, has already decided: keep its choice. If two reports disagree, say so and keep both.
 
 Each finding and each note is shown on the change where it is proposed, on one line of one file. Give that file and line as the report names them. When a report names several places, take the one where a reader should start, and leave the rest in `where`.

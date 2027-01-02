@@ -27,6 +27,9 @@ inputs:
   review_policy:
     default: ""
     description: The pack setting of the same name, declared here so a workflow that includes this stage can pass it through.
+  send_back:
+    default: ""
+    description: What is worth another round, as the pack setting of the same name says it. Empty sends every finding back.
 
 returns: { node: verdict, outcome: outcome }
 
